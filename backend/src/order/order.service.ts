@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, ILike, Repository } from 'typeorm';
+import { FindOptionsWhere, Like, Repository } from 'typeorm';
 
 import { Order } from './entities/order.entity.js';
 import { User } from '../user/entities/user.entity.js';
@@ -21,17 +21,22 @@ export class OrderService {
     private readonly clientRepository: Repository<Client>,
   ) {}
 
-  async create(createOrderDto: CreateOrderDto) {
+  async create(dto: CreateOrderDto, userId: number) {
     const user = await this.userRepository.findOneBy({
-      id: createOrderDto.userId,
+      id: userId,
     });
 
     if (!user) {
       throw new NotFoundException('Usuário não encontrado.');
     }
 
-    const client = await this.clientRepository.findOneBy({
-      id: createOrderDto.clientId,
+    const client = await this.clientRepository.findOne({
+      where: {
+        id: dto.clientId,
+        user: {
+          id: userId,
+        },
+      },
     });
 
     if (!client) {
@@ -39,25 +44,25 @@ export class OrderService {
     }
 
     const order = this.orderRepository.create({
-      note: createOrderDto.note?.trim() || null,
+      note: dto.note?.trim() || null,
       user,
       client,
     });
 
     const saved = await this.orderRepository.save(order);
 
-    return this.findOne(saved.id);
+    return this.findOne(saved.id, userId);
   }
 
-  async findAll(note?: string, userId?: number) {
-    const filter: FindOptionsWhere<Order> = {};
+  async findAll(userId: number, note?: string) {
+    const filter: FindOptionsWhere<Order> = {
+      user: {
+        id: userId,
+      },
+    };
 
     if (note?.trim()) {
-      filter.note = ILike(`%${note.trim()}%`);
-    }
-
-    if (userId !== undefined) {
-      filter.user = { id: userId };
+      filter.note = Like(`%${note.trim()}%`);
     }
 
     return this.orderRepository.find({
@@ -66,20 +71,32 @@ export class OrderService {
         user: true,
         client: true,
         items: {
-          product: true,
+          product: {
+            unitOfMeasure: true,
+          },
         },
+      },
+      order: {
+        createdAt: 'DESC',
       },
     });
   }
 
-  async findOne(id: number): Promise<Order> {
+  async findOne(id: number, userId: number): Promise<Order> {
     const order = await this.orderRepository.findOne({
-      where: { id },
+      where: {
+        id,
+        user: {
+          id: userId,
+        },
+      },
       relations: {
         user: true,
         client: true,
         items: {
-          product: true,
+          product: {
+            unitOfMeasure: true,
+          },
         },
       },
     });
@@ -91,28 +108,28 @@ export class OrderService {
     return order;
   }
 
-  async update(id: number, dto: UpdateOrderDto) {
-    const order = await this.orderRepository.findOneBy({ id });
+  async update(id: number, dto: UpdateOrderDto, userId: number) {
+    const order = await this.orderRepository.findOne({
+      where: {
+        id,
+        user: {
+          id: userId,
+        },
+      },
+    });
 
     if (!order) {
       throw new NotFoundException('Pedido não encontrado.');
     }
 
-    if (dto.userId !== undefined) {
-      const user = await this.userRepository.findOneBy({
-        id: dto.userId,
-      });
-
-      if (!user) {
-        throw new NotFoundException('Usuário não encontrado.');
-      }
-
-      order.user = user;
-    }
-
     if (dto.clientId !== undefined) {
-      const client = await this.clientRepository.findOneBy({
-        id: dto.clientId,
+      const client = await this.clientRepository.findOne({
+        where: {
+          id: dto.clientId,
+          user: {
+            id: userId,
+          },
+        },
       });
 
       if (!client) {
@@ -128,15 +145,24 @@ export class OrderService {
 
     await this.orderRepository.save(order);
 
-    return this.findOne(id);
+    return this.findOne(id, userId);
   }
 
-  async remove(id: number) {
-    const result = await this.orderRepository.delete(id);
+  async remove(id: number, userId: number) {
+    const order = await this.orderRepository.findOne({
+      where: {
+        id,
+        user: {
+          id: userId,
+        },
+      },
+    });
 
-    if (!result.affected) {
+    if (!order) {
       throw new NotFoundException('Pedido não encontrado.');
     }
+
+    await this.orderRepository.remove(order);
 
     return {
       message: 'Pedido removido com sucesso.',

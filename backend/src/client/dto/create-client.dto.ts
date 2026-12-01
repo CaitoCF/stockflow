@@ -29,10 +29,4 @@ export class CreateClientDto {
   @IsOptional()
   @MaxLength(20)
   phone?: string;
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @IsNotEmpty({ message: 'O usuário é obrigatório.' })
-  userId!: number;
 }
