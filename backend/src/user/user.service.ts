@@ -4,6 +4,7 @@ import { UpdateUserDto } from './dto/update-user.dto.js';
 import { User } from './entities/user.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, ILike, Repository } from 'typeorm';
+import bcrypt from 'bcryptjs';
 
 @Injectable()
 export class UserService {
@@ -13,9 +14,16 @@ export class UserService {
   ) {}
 
   async create(createUserDto: CreateUserDto) {
-    const user = this.userRepository.create(createUserDto);
+    const user = this.userRepository.create({
+      ...createUserDto,
+      password: await bcrypt.hash(createUserDto.password, 12),
+    });
 
-    return await this.userRepository.save(user);
+    const saved = await this.userRepository.save(user);
+
+    const { password, ...result } = saved;
+
+    return result;
   }
 
   async findAll(

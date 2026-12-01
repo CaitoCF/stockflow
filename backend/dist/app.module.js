@@ -5,13 +5,13 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { ConfigModule } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module.js';
 import { UserModule } from './user/user.module.js';
 import { OrderModule } from './order/order.module.js';
 import { OrderItemModule } from './order-item/order-item.module.js';
 import { ProductModule } from './product/product.module.js';
-import { TypeOrmModule } from '@nestjs/typeorm';
 import { UnitOfMeasureModule } from './unit-of-measure/unit-of-measure.module.js';
 import { ClientModule } from './client/client.module.js';
 let AppModule = class AppModule {
@@ -19,12 +19,16 @@ let AppModule = class AppModule {
 AppModule = __decorate([
     Module({
         imports: [
+            ConfigModule.forRoot({
+                isGlobal: true,
+            }),
             TypeOrmModule.forRoot({
                 type: 'better-sqlite3',
                 database: 'database.sqlite',
                 autoLoadEntities: true,
                 synchronize: true,
             }),
+            AuthModule,
             UserModule,
             OrderModule,
             OrderItemModule,
@@ -32,8 +36,6 @@ AppModule = __decorate([
             UnitOfMeasureModule,
             ClientModule,
         ],
-        controllers: [AppController],
-        providers: [AppService],
     })
 ], AppModule);
 export { AppModule };

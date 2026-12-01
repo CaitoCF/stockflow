@@ -13,7 +13,6 @@ export class CreateProductDto {
     name;
     defaultPrice;
     unitOfMeasureId;
-    userId;
 }
 __decorate([
     Transform(({ value }) => (typeof value === 'string' ? value.trim() : value)),
@@ -32,9 +31,4 @@ __decorate([
     IsOptional(),
     __metadata("design:type", Number)
 ], CreateProductDto.prototype, "unitOfMeasureId", void 0);
-__decorate([
-    IsNumber(),
-    IsOptional(),
-    __metadata("design:type", Number)
-], CreateProductDto.prototype, "userId", void 0);
 //# sourceMappingURL=create-product.dto.js.map

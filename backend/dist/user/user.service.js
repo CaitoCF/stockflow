@@ -14,14 +14,20 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { User } from './entities/user.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
+import bcrypt from 'bcryptjs';
 let UserService = class UserService {
     userRepository;
     constructor(userRepository) {
         this.userRepository = userRepository;
     }
     async create(createUserDto) {
-        const user = this.userRepository.create(createUserDto);
-        return await this.userRepository.save(user);
+        const user = this.userRepository.create({
+            ...createUserDto,
+            password: await bcrypt.hash(createUserDto.password, 12),
+        });
+        const saved = await this.userRepository.save(user);
+        const { password, ...result } = saved;
+        return result;
     }
     async findAll(name, email, phone, birthDate) {
         const filter = {};

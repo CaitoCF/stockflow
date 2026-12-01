@@ -15,9 +15,4 @@ export class CreateProductDto {
   @IsNumber()
   @IsOptional()
   unitOfMeasureId?: number;
-
-  @IsNumber()
-  // @IsNotEmpty({ message: 'O usuário é obrigatório' })
-  @IsOptional()
-  userId?: number;
 }

@@ -4,11 +4,11 @@ import { UpdateProductDto } from './dto/update-product.dto.js';
 export declare class ProductController {
     private readonly productService;
     constructor(productService: ProductService);
-    create(createProductDto: CreateProductDto): Promise<import("./entities/product.entity.js").Product>;
-    findAll(name?: string, defaultPrice?: number): Promise<import("./entities/product.entity.js").Product[]>;
-    findOne(id: number): Promise<import("./entities/product.entity.js").Product>;
-    update(id: number, updateProductDto: UpdateProductDto): Promise<import("./entities/product.entity.js").Product | null>;
-    remove(id: number): Promise<{
+    create(dto: CreateProductDto, userId: number): Promise<import("./entities/product.entity.js").Product>;
+    findAll(userId: number, name?: string, defaultPrice?: string): Promise<import("./entities/product.entity.js").Product[]>;
+    findOne(id: number, userId: number): Promise<import("./entities/product.entity.js").Product>;
+    update(id: number, dto: UpdateProductDto, userId: number): Promise<import("./entities/product.entity.js").Product>;
+    remove(id: number, userId: number): Promise<{
         message: string;
     }>;
 }

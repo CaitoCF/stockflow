@@ -14,6 +14,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, Query,
 import { UserService } from './user.service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+import { Public } from '../auth/decorators/public.decorator.js';
 let UserController = class UserController {
     userService;
     constructor(userService) {
@@ -43,6 +44,7 @@ let UserController = class UserController {
     }
 };
 __decorate([
+    Public(),
     Post(),
     __param(0, Body()),
     __metadata("design:type", Function),
