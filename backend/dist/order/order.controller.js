@@ -10,7 +10,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, ParseIntPipe, } from '@nestjs/common';
 import { OrderService } from './order.service.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
 import { UpdateOrderDto } from './dto/update-order.dto.js';
@@ -22,17 +22,17 @@ let OrderController = class OrderController {
     create(createOrderDto) {
         return this.orderService.create(createOrderDto);
     }
-    findAll() {
-        return this.orderService.findAll();
+    findAll(note, userId) {
+        return this.orderService.findAll(note, userId);
     }
     findOne(id) {
-        return this.orderService.findOne(+id);
+        return this.orderService.findOne(id);
     }
     update(id, updateOrderDto) {
-        return this.orderService.update(+id, updateOrderDto);
+        return this.orderService.update(id, updateOrderDto);
     }
     remove(id) {
-        return this.orderService.remove(+id);
+        return this.orderService.remove(id);
     }
 };
 __decorate([
@@ -44,30 +44,32 @@ __decorate([
 ], OrderController.prototype, "create", null);
 __decorate([
     Get(),
+    __param(0, Query('note')),
+    __param(1, Query('userId', new ParseIntPipe({ optional: true }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [String, Number]),
     __metadata("design:returntype", void 0)
 ], OrderController.prototype, "findAll", null);
 __decorate([
     Get(':id'),
-    __param(0, Param('id')),
+    __param(0, Param('id', ParseIntPipe)),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [Number]),
     __metadata("design:returntype", void 0)
 ], OrderController.prototype, "findOne", null);
 __decorate([
     Patch(':id'),
-    __param(0, Param('id')),
+    __param(0, Param('id', ParseIntPipe)),
     __param(1, Body()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, UpdateOrderDto]),
+    __metadata("design:paramtypes", [Number, UpdateOrderDto]),
     __metadata("design:returntype", void 0)
 ], OrderController.prototype, "update", null);
 __decorate([
     Delete(':id'),
-    __param(0, Param('id')),
+    __param(0, Param('id', ParseIntPipe)),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [Number]),
     __metadata("design:returntype", void 0)
 ], OrderController.prototype, "remove", null);
 OrderController = __decorate([

@@ -17,6 +17,7 @@ let User = class User {
     birthDate;
     orders;
     products;
+    clients;
     createdAt;
     updatedAt;
 };
@@ -52,6 +53,10 @@ __decorate([
     OneToMany('Product', 'user'),
     __metadata("design:type", Object)
 ], User.prototype, "products", void 0);
+__decorate([
+    OneToMany('Client', 'user'),
+    __metadata("design:type", Object)
+], User.prototype, "clients", void 0);
 __decorate([
     CreateDateColumn(),
     __metadata("design:type", Date)

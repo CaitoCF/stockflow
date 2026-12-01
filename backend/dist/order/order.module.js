@@ -9,11 +9,13 @@ import { OrderService } from './order.service.js';
 import { OrderController } from './order.controller.js';
 import { Order } from './entities/order.entity.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { Client } from '../client/entities/client.entity.js';
+import { User } from '../user/entities/user.entity.js';
 let OrderModule = class OrderModule {
 };
 OrderModule = __decorate([
     Module({
-        imports: [TypeOrmModule.forFeature([Order])],
+        imports: [TypeOrmModule.forFeature([Order, Client, User])],
         controllers: [OrderController],
         providers: [OrderService],
     })

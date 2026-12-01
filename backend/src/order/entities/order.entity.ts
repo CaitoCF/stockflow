@@ -6,12 +6,14 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
+  RelationId,
   UpdateDateColumn,
 } from 'typeorm';
 
 import type { Relation } from 'typeorm';
 import type { User } from '../../user/entities/user.entity.js';
 import type { OrderItem } from '../../order-item/entities/order-item.entity.js';
+import { Client } from '../../client/entities/client.entity.js';
 
 @Entity()
 export class Order {
@@ -34,8 +36,15 @@ export class Order {
   @OneToMany('OrderItem', 'order')
   items!: Relation<OrderItem[]>;
 
-  @Column({ type: 'date' })
-  expirationDate!: string;
+  @RelationId((order: Order) => order.client)
+  clientId!: number;
+
+  @ManyToOne('Client', 'orders', {
+    nullable: false,
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'clientId' })
+  client!: Relation<Client>;
 
   @CreateDateColumn()
   createdAt!: Date;

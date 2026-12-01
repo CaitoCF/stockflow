@@ -10,11 +10,12 @@ import {
 } from 'typeorm';
 import type { Order } from '../../order/entities/order.entity.js';
 import type { Product } from '../../product/entities/product.entity.js';
+import { IsDateString, IsOptional } from 'class-validator';
 
 @Entity()
 export class OrderItem {
   @PrimaryGeneratedColumn()
-  id: string;
+  id: number;
 
   @Column()
   quantity: number;
@@ -26,7 +27,7 @@ export class OrderItem {
   subtotal: number;
 
   @Column()
-  productId!: string;
+  productId!: number;
 
   @ManyToOne('Product')
   product!: Relation<Product>;
@@ -40,6 +41,9 @@ export class OrderItem {
   })
   @JoinColumn({ name: 'orderId' })
   order!: Relation<Order>;
+
+  @Column({ type: 'date', nullable: true })
+  expirationDate!: string | null;
 
   @CreateDateColumn()
   createdAt: Date;

@@ -7,14 +7,15 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn, } from 'typeorm';
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, RelationId, UpdateDateColumn, } from 'typeorm';
 let Order = class Order {
     id;
     note;
     userId;
     user;
     items;
-    expirationDate;
+    clientId;
+    client;
     createdAt;
     updatedAt;
 };
@@ -43,9 +44,17 @@ __decorate([
     __metadata("design:type", Object)
 ], Order.prototype, "items", void 0);
 __decorate([
-    Column({ type: 'date' }),
-    __metadata("design:type", String)
-], Order.prototype, "expirationDate", void 0);
+    RelationId((order) => order.client),
+    __metadata("design:type", Number)
+], Order.prototype, "clientId", void 0);
+__decorate([
+    ManyToOne('Client', 'orders', {
+        nullable: false,
+        onDelete: 'RESTRICT',
+    }),
+    JoinColumn({ name: 'clientId' }),
+    __metadata("design:type", Object)
+], Order.prototype, "client", void 0);
 __decorate([
     CreateDateColumn(),
     __metadata("design:type", Date)

@@ -7,6 +7,7 @@ import { OrderItemModule } from './order-item/order-item.module.js';
 import { ProductModule } from './product/product.module.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UnitOfMeasureModule } from './unit-of-measure/unit-of-measure.module.js';
+import { ClientModule } from './client/client.module.js';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { UnitOfMeasureModule } from './unit-of-measure/unit-of-measure.module.js
     OrderItemModule,
     ProductModule,
     UnitOfMeasureModule,
+    ClientModule,
   ],
   controllers: [AppController],
   providers: [AppService],

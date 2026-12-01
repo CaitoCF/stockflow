@@ -10,6 +10,7 @@ import {
 import type { Relation } from 'typeorm';
 import type { Order } from '../../order/entities/order.entity.js';
 import type { Product } from '../../product/entities/product.entity.js';
+import type { Client } from '../../client/entities/client.entity.js';
 
 @Entity()
 export class User {
@@ -36,6 +37,9 @@ export class User {
 
   @OneToMany('Product', 'user')
   products!: Relation<Product[]>;
+
+  @OneToMany('Client', 'user')
+  clients!: Relation<Client[]>;
 
   @CreateDateColumn()
   createdAt!: Date;

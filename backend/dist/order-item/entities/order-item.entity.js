@@ -17,12 +17,13 @@ let OrderItem = class OrderItem {
     product;
     orderId;
     order;
+    expirationDate;
     createdAt;
     updatedAt;
 };
 __decorate([
     PrimaryGeneratedColumn(),
-    __metadata("design:type", String)
+    __metadata("design:type", Number)
 ], OrderItem.prototype, "id", void 0);
 __decorate([
     Column(),
@@ -38,7 +39,7 @@ __decorate([
 ], OrderItem.prototype, "subtotal", void 0);
 __decorate([
     Column(),
-    __metadata("design:type", String)
+    __metadata("design:type", Number)
 ], OrderItem.prototype, "productId", void 0);
 __decorate([
     ManyToOne('Product'),
@@ -56,6 +57,10 @@ __decorate([
     JoinColumn({ name: 'orderId' }),
     __metadata("design:type", Object)
 ], OrderItem.prototype, "order", void 0);
+__decorate([
+    Column({ type: 'date', nullable: true }),
+    __metadata("design:type", Object)
+], OrderItem.prototype, "expirationDate", void 0);
 __decorate([
     CreateDateColumn(),
     __metadata("design:type", Date)
