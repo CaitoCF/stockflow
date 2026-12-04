@@ -23,6 +23,9 @@ export class Order {
   @Column({ type: 'text', nullable: true })
   note!: string | null;
 
+  @Column()
+  totalPrice!: number;
+
   @Column({ type: 'integer' })
   userId!: number;
 
