@@ -1,42 +1,77 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Package } from "lucide-react";
+import { api } from "../../lib/api";
 
 interface Product {
   id: number;
   name: string;
   defaultPrice: string;
   unitOfMeasureId: number;
+  unitOfMeasure: UnitOfMeasure;
+}
+
+interface UnitOfMeasure {
+  id: number;
+  name: string;
+  symbol: string;
 }
 
 export const ProductPage = () => {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [list, setList] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
 
-  const filteredProducts = useMemo(() => {
+  const filteredProductList = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    if (!term) return products;
+    if (!term) return list;
 
-    return products.filter(product =>
-      [product.name, product.defaultPrice].some(value => value.toLowerCase().includes(term))
-    )
-  }, [products, search]);
+    return list.filter((product) =>
+      [product.name, product.defaultPrice].some((value) =>
+        value.toLowerCase().includes(term),
+      ),
+    );
+  }, [list, search]);
 
-  const handleDelete = (id: number) => {
-    if (!window.confirm('Deseja realmente excluir este produto?')) {
+  const formatCurrency = (value: number | string) => {
+    return new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    }).format(Number(value));
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!window.confirm("Deseja realmente excluir este produto?")) {
       return;
     }
 
-    setProducts(current => current.filter(product => product.id !== id));
-  }
+    try {
+      await api.delete(`/product/${id}`);
+      setList((current) => current.filter((item) => item.id !== id));
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
+    const getList = async () => {
+      try {
+        const response = await api.get("/product");
+        setList(response.data);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    getList();
+  }, []);
 
   return (
     <div className="space-y-7">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
-            <Package size={40} className="text-blue-600"/>
+            <Package size={40} className="text-blue-600" />
             <h1 className="text-2xl font-bold text-gray-900">Produtos</h1>
           </div>
           <p className="mt-1 text-sm text-gray-500">
@@ -57,7 +92,7 @@ export const ProductPage = () => {
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-gray-500">Total de produtos</p>
           <h2 className="mt-2 text-3xl font-bold text-gray-900">
-            {products.length}
+            {list.length}
           </h2>
         </div>
       </div>
@@ -67,7 +102,7 @@ export const ProductPage = () => {
           <div>
             <h2 className="font-semibold text-gray-900">Todos os produtos</h2>
             <p className="mt-1 text-sm text-gray-500">
-              {filteredProducts.length} registro(s) encontrado(s)
+              {filteredProductList.length} registro(s) encontrado(s)
             </p>
           </div>
 
@@ -95,49 +130,46 @@ export const ProductPage = () => {
                 <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
                   Unidade de Medida
                 </th>
-                <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <th className="w-48 px-6 py-4 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
                   Ações
                 </th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {filteredProducts.map((product) => (
-                <tr key={product.id} className="transition hover:bg-gray-50">
+              {filteredProductList.map((item) => (
+                <tr key={item.id} className="transition hover:bg-gray-50">
                   <td className="whitespace-nowrap px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 font-semibold text-blue-700">
-                        {product.name.charAt(0).toUpperCase()}
-                      </div>
-
                       <span className="text-sm font-medium text-gray-900">
-                        {product.name}
+                        {item.name}
                       </span>
                     </div>
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
-                    {product.defaultPrice || "—"}
+                    {item.defaultPrice != null
+                      ? formatCurrency(item.defaultPrice)
+                      : "—"}
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
-                    {product.unitOfMeasureId || "—"}
+                    {item.unitOfMeasure.symbol || "—"}
                   </td>
 
-                  <td className="whitespace-nowrap px-6 py-4">
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {return;} }
-                        className="rounded-md px-3 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-50"
+                  <td className="w-48 px-6 py-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <Link
+                        to={`/produtos/${item.id}`}
+                        className="inline-block rounded-md px-3 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-100"
                       >
                         Editar
-                      </button>
+                      </Link>
 
                       <button
                         type="button"
-                        onClick={() => handleDelete(product.id)}
-                        className="rounded-md px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                        onClick={() => handleDelete(item.id)}
+                        className="rounded-md px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-100"
                       >
                         Excluir
                       </button>
@@ -146,10 +178,12 @@ export const ProductPage = () => {
                 </tr>
               ))}
 
-              {filteredProducts.length === 0 && (
+              {filteredProductList.length === 0 && (
                 <tr>
                   <td colSpan={4} className="px-6 py-16 text-center">
-                    <div className="mb-3 flex justify-center text-gray-300"><Package size={40}/></div>
+                    <div className="mb-3 flex justify-center text-gray-300">
+                      <Package size={40} />
+                    </div>
 
                     <p className="mt-3 font-medium text-gray-700">
                       Nenhum produto encontrado

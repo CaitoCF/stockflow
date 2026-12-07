@@ -10,7 +10,7 @@ import {
 } from 'typeorm';
 import type { Order } from '../../order/entities/order.entity.js';
 import type { Product } from '../../product/entities/product.entity.js';
-import { IsDateString, IsOptional } from 'class-validator';
+import { UnitOfMeasure } from '../../unit-of-measure/entities/unit-of-measure.entity.js';
 
 @Entity()
 export class OrderItem {
@@ -31,6 +31,16 @@ export class OrderItem {
 
   @ManyToOne('Product')
   product!: Relation<Product>;
+
+  @Column({ type: 'integer', nullable: true })
+  unitOfMeasureId: number | null;
+
+  @ManyToOne(() => UnitOfMeasure, unit => unit.orderItems, {
+    nullable: true,
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'unitOfMeasureId' })
+  unitOfMeasure: Relation<UnitOfMeasure> | null;
 
   @Column({ type: 'integer' })
   orderId!: number;

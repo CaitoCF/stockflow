@@ -20,7 +20,7 @@ export class Product {
   @Column()
   name: string;
 
-  @Column()
+  @Column({ type: 'real' })
   defaultPrice: number;
 
   @Column({ type: 'integer', nullable: true })

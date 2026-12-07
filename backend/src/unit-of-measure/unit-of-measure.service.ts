@@ -37,7 +37,7 @@ export class UnitOfMeasureService {
 
     const unit = this.unitOfMeasureRepository.create({
       name: dto.name.trim(),
-      code: dto.code?.trim().toUpperCase() || null,
+      code: dto.code?.trim() || null,
       symbol: dto.symbol?.trim() || null,
       isActive: dto.isActive ?? true,
       user,

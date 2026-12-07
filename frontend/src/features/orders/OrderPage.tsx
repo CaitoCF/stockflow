@@ -1,42 +1,74 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ShoppingCart } from "lucide-react";
+import { api } from "../../lib/api";
 
 interface Order {
   id: number;
   note: string;
   totalPrice: number;
-  clientId: string;
+  clientId: number;
+  client: Client;
 }
 
+interface Client {
+  id: number;
+  name: string;
+}
+
+const formatCurrency = (value: number | string) => {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(Number(value));
+};
+
 export const OrderPage = () => {
-  const [order, setOrder] = useState<Order[]>([]);
+  const [list, setList] = useState<Order[]>([]);
   const [search, setSearch] = useState("");
 
-  const filteredOrders = useMemo(() => {
+  const filteredOrderList = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    if (!term) return order;
+    if (!term) return list;
 
-    return order.filter(order =>
-      [order.note].some(value => value.toLowerCase().includes(term))
-    )
-  }, [order, search]);
+    return list.filter((list) =>
+      [list.note].some((value) => value.toLowerCase().includes(term)),
+    );
+  }, [list, search]);
 
-  const handleDelete = (id: number) => {
-    if (!window.confirm('Deseja realmente excluir este pedido?')) {
+  const handleDelete = async (id: number) => {
+    if (!window.confirm("Deseja realmente excluir este pedido?")) {
       return;
     }
 
-    setOrder(current => current.filter(order => order.id !== id));
-  }
+    try {
+      await api.delete(`/order/${id}`);
+      setList((current) => current.filter((item) => item.id !== id));
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
+    const getList = async () => {
+      try {
+        const response = await api.get("/order");
+        setList(response.data);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    getList();
+  }, []);
 
   return (
     <div className="space-y-7">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
-            <ShoppingCart size={40} className="text-blue-600"/>
+            <ShoppingCart size={40} className="text-blue-600" />
             <h1 className="text-2xl font-bold text-gray-900">Pedidos</h1>
           </div>
           <p className="mt-1 text-sm text-gray-500">
@@ -57,7 +89,7 @@ export const OrderPage = () => {
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-gray-500">Total de pedidos</p>
           <h2 className="mt-2 text-3xl font-bold text-gray-900">
-            {order.length}
+            {list.length}
           </h2>
         </div>
       </div>
@@ -67,7 +99,7 @@ export const OrderPage = () => {
           <div>
             <h2 className="font-semibold text-gray-900">Todos os pedidos</h2>
             <p className="mt-1 text-sm text-gray-500">
-              {filteredOrders.length} registro(s) encontrado(s)
+              {filteredOrderList.length} registro(s) encontrado(s)
             </p>
           </div>
 
@@ -95,49 +127,42 @@ export const OrderPage = () => {
                 <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
                   Valor Total
                 </th>
-                <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <th className="w-48 px-6 py-4 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
                   Ações
                 </th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {filteredOrders.map((order) => (
-                <tr key={order.id} className="transition hover:bg-gray-50">
+              {filteredOrderList.map((item) => (
+                <tr key={item.id} className="transition hover:bg-gray-50">
                   <td className="whitespace-nowrap px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 font-semibold text-blue-700">
-                        {order.note.charAt(0).toUpperCase()}
-                      </div>
-
-                      <span className="text-sm font-medium text-gray-900">
-                        {order.note}
-                      </span>
-                    </div>
+                    <span className="text-sm text-gray-900">{item.note}</span>
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
-                    {order.clientId || "—"}
+                    {item.client.name || "—"}
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
-                    {order.totalPrice || "—"}
+                    {item.totalPrice != null
+                      ? formatCurrency(item.totalPrice)
+                      : "—"}
                   </td>
 
-                  <td className="whitespace-nowrap px-6 py-4">
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {return;} }
-                        className="rounded-md px-3 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-50"
+                  <td className="w-48 px-6 py-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <Link
+                        to={`/pedidos/${item.id}`}
+                        className="rounded-md px-3 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-100"
                       >
                         Editar
-                      </button>
+                      </Link>
 
                       <button
                         type="button"
-                        onClick={() => handleDelete(order.id)}
-                        className="rounded-md px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                        onClick={() => handleDelete(item.id)}
+                        className="rounded-md px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-100"
                       >
                         Excluir
                       </button>
@@ -146,10 +171,12 @@ export const OrderPage = () => {
                 </tr>
               ))}
 
-              {filteredOrders.length === 0 && (
+              {filteredOrderList.length === 0 && (
                 <tr>
                   <td colSpan={4} className="px-6 py-16 text-center">
-                    <div className="mb-3 flex justify-center text-gray-300"><ShoppingCart size={40}/></div>
+                    <div className="mb-3 flex justify-center text-gray-300">
+                      <ShoppingCart size={40} />
+                    </div>
 
                     <p className="mt-3 font-medium text-gray-700">
                       Nenhum pedido encontrado

@@ -1,5 +1,6 @@
-import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, Relation } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, type Relation } from 'typeorm';
 import { User } from '../../user/entities/user.entity.js';
+import { OrderItem } from '../../order-item/entities/order-item.entity.js';
 
 @Entity('units_of_measure')
 export class UnitOfMeasure {
@@ -27,4 +28,7 @@ export class UnitOfMeasure {
 
   @Column({ default: true })
   isActive!: boolean;
+
+  @OneToMany(() => OrderItem, orderItem => orderItem.unitOfMeasure)
+  orderItems: Relation<OrderItem[]>;
 }

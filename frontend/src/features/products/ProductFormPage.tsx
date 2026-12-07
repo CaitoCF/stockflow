@@ -1,31 +1,82 @@
-import { Link, useNavigate } from "react-router";
-import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { ShieldUser } from "lucide-react";
 import CurrencyInput from "react-currency-input-field";
 import { SelectInput } from "../../components/ui/SelectInput";
+import { api } from "../../lib/api";
+import type { UnitOfMeasure } from "../orders/types/order.types";
 
-export const CreateProductPage = () => {
+export const ProductFormPage = () => {
   const navigate = useNavigate();
+
+  const { id } = useParams();
+
+  const isEditing = id !== undefined;
 
   const [form, setForm] = useState({
     name: "",
-    email: "",
-    phone: "",
     defaultPrice: "",
     unitOfMeasureId: 0,
   });
 
-  const units = [
-    { id: 1, name: "Miligrama", symbol: "mg" },
-    { id: 2, name: "Grama", symbol: "g" },
-    { id: 3, name: "Kilograma", symbol: "kg" },
-    { id: 4, name: "Mililitro", symbol: "ml" },
-    { id: 5, name: "Litro", symbol: "l" },
-  ];
+  const [units, setUnits] = useState<UnitOfMeasure[]>([]);
 
-  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    const getData = async () => {
+      try {
+        const response = await api.get<UnitOfMeasure[]>("/unit-of-measure");
+
+        setUnits(response.data);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    getData();
+  }, []);
+
+  useEffect(() => {
+    if (!id) return;
+
+    const getItem = async () => {
+      try {
+        const response = await api.get(`/product/${id}`);
+
+        setForm({
+          name: response.data.name,
+          defaultPrice: String(response.data.defaultPrice ?? ""),
+          unitOfMeasureId: response.data.unitOfMeasureId,
+        });
+      } catch (error) {
+        console.log(error);
+      }
+    };
+
+    getItem();
+  }, [id]);
+
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    console.log(form);
+
+    const payload = {
+      name: form.name.trim(),
+      defaultPrice: form.defaultPrice
+        ? Number(form.defaultPrice.replace(/\./g, '').replace(',', '.'))
+        : undefined,
+      unitOfMeasureId: form.unitOfMeasureId || undefined,
+    };
+
+    try {
+      if (isEditing) {
+        await api.patch(`/product/${id}`, payload);
+      } else {
+        await api.post("/product", payload);
+      }
+
+      navigate("/produtos", { replace: true });
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   return (
@@ -40,7 +91,7 @@ export const CreateProductPage = () => {
 
       <div>
         <div className="flex gap-2">
-          <ShieldUser size={40} className="text-blue-600"/>
+          <ShieldUser size={40} className="text-blue-600" />
           <h1 className="text-3xl font-bold text-gray-900">Novo produto</h1>
         </div>
         <p className="mt-2 ml-2 text-gray-500">

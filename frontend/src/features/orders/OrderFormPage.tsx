@@ -1,6 +1,7 @@
-import { Link, useNavigate } from "react-router";
-import { useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useMemo, useState } from "react";
 import type { SyntheticEvent } from "react";
+import axios from "axios";
 import {
   ShoppingCart,
   Plus,
@@ -9,8 +10,11 @@ import {
 } from "lucide-react";
 import { SelectInput } from "../../components/ui/SelectInput";
 import CurrencyInput from "react-currency-input-field";
+import type { Client, Product, UnitOfMeasure } from "./types/order.types";
+import { api } from "../../lib/api";
 
 interface OrderItemForm {
+  id?: number;
   orderItemId: string;
   productId: number;
   unitOfMeasureId: number;
@@ -25,26 +29,24 @@ interface OrderForm {
   items: OrderItemForm[];
 }
 
-const clients = [
-  { id: 1, name: "João Silva" },
-  { id: 2, name: "Maria Santos" },
-  { id: 3, name: "Pedro Oliveira" },
-];
+interface OrderItemResponse {
+  id: number;
+  productId: number;
+  unitOfMeasureId: number | null;
+  unitOfMeasure?: UnitOfMeasure | null;
+  quantity: number;
+  unitPrice: number;
+  expirationDate: string | null;
+  product?: Product;
+}
 
-const units = [
-  { id: 1, name: "Quilograma", symbol: "kg" },
-  { id: 2, name: "Grama", symbol: "g" },
-  { id: 3, name: "Litro", symbol: "L" },
-  { id: 4, name: "Mililitro", symbol: "ml" },
-];
-
-const products = [
-  { id: 1, name: "Abacate", defaultPrice: 5.5, unitOfMeasureId: 1 },
-  { id: 2, name: "Maçã", defaultPrice: 8.9, unitOfMeasureId: 1 },
-  { id: 3, name: "Leite integral", defaultPrice: 5.2, unitOfMeasureId: 3 },
-  { id: 4, name: "Açúcar", defaultPrice: 4.75, unitOfMeasureId: 1 },
-  { id: 5, name: "Arroz", defaultPrice: 6.9, unitOfMeasureId: 1 },
-];
+interface OrderResponse {
+  id: number;
+  note: string | null;
+  clientId?: number;
+  client?: Client;
+  items: OrderItemResponse[];
+}
 
 const createEmptyItem = (): OrderItemForm => ({
   orderItemId: crypto.randomUUID(),
@@ -61,8 +63,41 @@ const formatCurrency = (value: number) =>
     currency: "BRL",
   }).format(value);
 
-export const CreateOrderPage = () => {
+const parseCurrency = (value: string): number => {
+  if (!value.trim()) return 0;
+
+  const normalized = value.includes(",")
+    ? value.replace(/\./g, "").replace(",", ".")
+    : value;
+
+  const result = Number(normalized);
+
+  return Number.isFinite(result) ? result : 0;
+};
+
+const getErrorMessage = (error: unknown) => {
+  if (!axios.isAxiosError(error)) {
+    return error instanceof Error
+      ? error.message
+      : "Ocorreu um erro inesperado.";
+  }
+
+  const message = error.response?.data?.message;
+
+  if (Array.isArray(message)) {
+    return message.join(" ");
+  }
+
+  return typeof message === "string"
+    ? message
+    : "Não foi possível concluir a operação.";
+};
+
+export const OrderFormPage = () => {
   const navigate = useNavigate();
+  const { id } = useParams();
+
+  const isEditing = id !== undefined;
 
   const [form, setForm] = useState<OrderForm>({
     note: "",
@@ -70,10 +105,19 @@ export const CreateOrderPage = () => {
     items: [createEmptyItem()],
   });
 
+  const [clients, setClients] = useState<Client[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [units, setUnits] = useState<UnitOfMeasure[]>([]);
+  const [initialItemIds, setInitialItemIds] = useState<number[]>([]);
+
+  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
   const totalPrice = useMemo(() => {
     return form.items.reduce((total, item) => {
       const quantity = Number(item.quantity) || 0;
-      const unitPrice = Number(item.unitPrice) || 0;
+      const unitPrice = parseCurrency(item.unitPrice);
 
       return total + quantity * unitPrice;
     }, 0);
@@ -89,47 +133,262 @@ export const CreateOrderPage = () => {
   const removeItem = (orderItemId: string) => {
     setForm((prev) => ({
       ...prev,
-      items: prev.items.filter((item) => item.orderItemId !== orderItemId),
-    }));
-  };
-
-  const updateItem = (orderItemId: string, data: Partial<OrderItemForm>) => {
-    setForm((prev) => ({
-      ...prev,
-      items: prev.items.map((item) =>
-        item.orderItemId === orderItemId ? { ...item, ...data } : item,
+      items: prev.items.filter(
+        (item) => item.orderItemId !== orderItemId,
       ),
     }));
   };
 
-  const handleProductChange = (orderItemId: string, value: string) => {
+  const updateItem = (
+    orderItemId: string,
+    data: Partial<OrderItemForm>,
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      items: prev.items.map((item) =>
+        item.orderItemId === orderItemId
+          ? { ...item, ...data }
+          : item,
+      ),
+    }));
+  };
+
+  const handleProductChange = (
+    orderItemId: string,
+    value: string,
+  ) => {
     const productId = Number(value);
-    const product = products.find((item) => item.id === productId);
+    const product = products.find(
+      (item) => item.id === productId,
+    );
 
     updateItem(orderItemId, {
       productId,
       unitOfMeasureId: product?.unitOfMeasureId ?? 0,
-      unitPrice: product ? product.defaultPrice.toFixed(2) : "",
+      unitPrice: product
+        ? Number(product.defaultPrice).toFixed(2)
+        : "",
     });
   };
 
-  const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  useEffect(() => {
+    let active = true;
 
-    const payload = {
-      clientId: form.clientId,
-      note: form.note.trim(),
-      totalPrice: Number(totalPrice.toFixed(2)),
-      items: form.items.map((item) => ({
-        productId: item.productId,
-        quantity: Number(item.quantity),
-        unitPrice: Number(item.unitPrice),
-        expirationDate: item.expirationDate || undefined,
-      })),
+    const getData = async () => {
+      setIsLoadingData(true);
+      setError("");
+
+      try {
+        const [clientsResponse, productsResponse, unitsResponse] =
+          await Promise.all([
+            api.get<Client[]>("/client"),
+            api.get<Product[]>("/product"),
+            api.get<UnitOfMeasure[]>("/unit-of-measure"),
+          ]);
+
+        if (!active) return;
+
+        setClients(clientsResponse.data);
+        setProducts(productsResponse.data);
+        setUnits(unitsResponse.data);
+
+        if (!id) {
+          setInitialItemIds([]);
+
+          setForm({
+            note: "",
+            clientId: 0,
+            items: [createEmptyItem()],
+          });
+
+          return;
+        }
+
+        const response = await api.get<OrderResponse>(
+          `/order/${id}`,
+        );
+
+        if (!active) return;
+
+        const order = response.data;
+        const orderItems = order.items ?? [];
+        console.log(orderItems)
+
+        setInitialItemIds(
+          orderItems.map((item) => item.id),
+        );
+
+        setForm({
+          note: order.note ?? "",
+          clientId: order.clientId ?? order.client?.id ?? 0,
+          items: orderItems.length
+            ? orderItems.map((item) => ({
+                id: item.id,
+                orderItemId: crypto.randomUUID(),
+                productId: item.productId ?? item.product?.id ?? 0,
+                unitOfMeasureId: item.unitOfMeasureId ?? item.unitOfMeasure?.id ?? 0,
+                quantity: String(item.quantity),
+                unitPrice: String(item.unitPrice),
+                expirationDate: item.expirationDate?.slice(0, 10) ?? "",
+              }))
+            : [createEmptyItem()],
+        });
+      } catch (error) {
+        if (active) {
+          setError(getErrorMessage(error));
+        }
+      } finally {
+        if (active) {
+          setIsLoadingData(false);
+        }
+      }
     };
 
-    console.log(payload);
+    getData();
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const handleSubmit = async (
+    event: SyntheticEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+
+    setError("");
+    setIsSubmitting(true);
+
+    let orderId: number | null = id ? Number(id) : null;
+
+    try {
+      if (!form.clientId) {
+        throw new Error("Selecione um cliente.");
+      }
+
+      if (form.items.length === 0) {
+        throw new Error("Adicione pelo menos um item ao pedido.");
+      }
+
+      const itemsPayload = form.items.map((item, index) => {
+        const quantity = Number(item.quantity);
+        const unitPrice = parseCurrency(item.unitPrice);
+
+        if (!item.productId) {
+          throw new Error(
+            `Selecione um produto no item ${index + 1}.`,
+          );
+        }
+
+        if (!Number.isFinite(quantity) || quantity <= 0) {
+          throw new Error(
+            `Quantidade inválida no item ${index + 1}.`,
+          );
+        }
+
+        if (!item.unitPrice.trim()) {
+          throw new Error(
+            `Informe o preço do item ${index + 1}.`,
+          );
+        }
+
+        return {
+          id: item.id,
+          productId: item.productId,
+          unitOfMeasureId: item.unitOfMeasureId || undefined,
+          quantity,
+          unitPrice,
+          expirationDate: item.expirationDate || undefined,
+        };
+      });
+
+      const orderPayload = {
+        clientId: form.clientId,
+        note: form.note.trim() || undefined,
+      };
+
+      if (isEditing && id) {
+        await api.patch(`/order/${id}`, orderPayload);
+
+        const currentItemIds = new Set(
+          form.items
+            .map((item) => item.id)
+            .filter((itemId): itemId is number => itemId !== undefined),
+        );
+
+        const removedItemIds = initialItemIds.filter(
+          (itemId) => !currentItemIds.has(itemId),
+        );
+
+        for (const itemId of removedItemIds) {
+          await api.delete(`/order-item/${itemId}`);
+        }
+
+        for (const item of itemsPayload) {
+          const payload = {
+            productId: item.productId,
+            unitOfMeasureId: item.unitOfMeasureId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            expirationDate: item.expirationDate,
+          };
+
+          if (item.id !== undefined) {
+            await api.patch(`/order-item/${item.id}`, payload);
+          } else {
+            await api.post(`/order-item/${id}`, payload);
+          }
+        }
+      } else {
+        const response = await api.post<OrderResponse>(
+          "/order",
+          orderPayload,
+        );
+
+        orderId = response.data.id;
+
+        if (!orderId) {
+          throw new Error("O backend não retornou o ID do pedido.");
+        }
+
+        for (const item of itemsPayload) {
+          await api.post(`/order-item/${orderId}`, {
+            productId: item.productId,
+            unitOfMeasureId: item.unitOfMeasureId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            expirationDate: item.expirationDate,
+          });
+        }
+      }
+
+      navigate("/pedidos", { replace: true });
+    } catch (error) {
+      const message = getErrorMessage(error);
+
+      if (orderId !== null) {
+        setError(
+          isEditing
+            ? `O pedido #${orderId} pode ter sido atualizado parcialmente. ${message}`
+            : `O pedido #${orderId} foi criado, mas houve uma falha ao salvar seus itens. ${message}`,
+        );
+      } else {
+        setError(message);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (isLoadingData) {
+    return (
+      <div className="flex min-h-[calc(100vh-68px)] items-center justify-center">
+        <span className="text-sm text-gray-500">
+          Carregando pedido...
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[calc(100vh-68px)] space-y-8">
@@ -138,17 +397,23 @@ export const CreateOrderPage = () => {
           Pedidos
         </Link>
         <span>/</span>
-        <span className="text-gray-900">Novo pedido</span>
+        <span className="text-gray-900">
+          {isEditing ? "Editar pedido" : "Novo pedido"}
+        </span>
       </div>
 
       <div>
         <div className="flex items-center gap-2">
           <ShoppingCart size={36} className="text-blue-600" />
-          <h1 className="text-3xl font-bold text-gray-900">Novo pedido</h1>
+          <h1 className="text-3xl font-bold text-gray-900">
+            {isEditing ? "Editar pedido" : "Novo pedido"}
+          </h1>
         </div>
 
         <p className="mt-2 text-gray-500">
-          Cadastre um novo pedido no StockFlow.
+          {isEditing
+            ? "Altere as informações e os itens do pedido."
+            : "Cadastre um novo pedido no StockFlow."}
         </p>
       </div>
 
@@ -246,7 +511,8 @@ export const CreateOrderPage = () => {
               );
 
               const subtotal =
-                (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0);
+                (Number(item.quantity) || 0) *
+                parseCurrency(item.unitPrice);
 
               return (
                 <div
@@ -273,8 +539,8 @@ export const CreateOrderPage = () => {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-5 p-5 grid-cols-3">
-                    <div className="col-span-3">
+                  <div className="grid grid-cols-1 grid-cols-3 gap-5 p-5">
+                    <div className="col-span-2">
                       <label
                         htmlFor={`product-${item.orderItemId}`}
                         className="mb-2 block text-sm font-medium text-gray-700"
@@ -287,18 +553,36 @@ export const CreateOrderPage = () => {
                         value={item.productId || ""}
                         placeholder="Selecione um produto"
                         required
-                        options={products.map((product) => {
-                          const unit = units.find(
-                            (unit) => unit.id === product.unitOfMeasureId,
-                          );
-
-                          return {
-                            value: product.id,
-                            label: `${product.name} (${unit?.symbol ?? ""})`,
-                          };
-                        })}
+                        options={products.map((product) => ({
+                          value: product.id,
+                          label: `${product.name} (${product.unitOfMeasure.symbol})`,
+                        }))}
                         onValueChange={(value) =>
                           handleProductChange(item.orderItemId, value)
+                        }
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor={`unit-${item.orderItemId}`}
+                        className="mb-2 block text-sm font-medium text-gray-700"
+                      >
+                        Unidade de medida
+                      </label>
+
+                      <SelectInput
+                        id={`unit-${item.orderItemId}`}
+                        value={item.unitOfMeasureId || ""}
+                        placeholder="Selecione"
+                        options={units.map((unit) => ({
+                          value: unit.id,
+                          label: `${unit.name} (${unit.symbol})`,
+                        }))}
+                        onValueChange={(value) =>
+                          updateItem(item.orderItemId, {
+                            unitOfMeasureId: Number(value),
+                          })
                         }
                       />
                     </div>
@@ -406,6 +690,15 @@ export const CreateOrderPage = () => {
           </div>
         </section>
 
+        {error && (
+          <div
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            role="alert"
+          >
+            {error}
+          </div>
+        )}
+
         <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
           <button
             type="button"
@@ -417,12 +710,15 @@ export const CreateOrderPage = () => {
 
           <button
             type="submit"
-            className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+            disabled={isSubmitting}
+            className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Salvar pedido
+            Salvar
           </button>
         </div>
       </form>
     </div>
   );
 };
+
+export default OrderFormPage;

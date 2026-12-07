@@ -1,40 +1,48 @@
-import LoginPage from "../features/auth/LoginPage";
 import { BrowserRouter, Route, Routes } from "react-router";
+import LoginPage from "../features/auth/LoginPage";
 import RegisterPage from "../features/register/RegisterPage";
 import { AppLayout } from "../components/layout/AppLayout";
 import ClientPage from "../features/clients/ClientPage";
-import { CreateClientPage } from "../features/clients/CreateClientPage";
+import { ClientFormPage } from "../features/clients/ClientFormPage";
 import { ProductPage } from "../features/products/ProductPage";
-import { CreateProductPage } from "../features/products/CreateProductPage";
+import { ProductFormPage } from "../features/products/ProductFormPage";
 import UnitOfMeasurePage from "../features/units-of-measure/UnitOfMeasurePage";
-import { CreateUnitOfMeasurePage } from "../features/units-of-measure/CreateUnitOfMeasurePage";
+import { UnitOfMeasureFormPage } from "../features/units-of-measure/UnitOfMeasureFormPage";
 import OrderPage from "../features/orders/OrderPage";
-import { CreateOrderPage } from "../features/orders/CreateOrderPage";
+import { OrderFormPage } from "../features/orders/OrderFormPage";
+import HomePage from "../features/home/HomePage";
+import { PrivateRoutes } from "./PrivateRoutes";
 
 function App() {
   return (
-    <>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<LoginPage />} />
-          <Route path="/cadastro" element={<RegisterPage />} />
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/cadastro" element={<RegisterPage />} />
 
+        <Route element={<PrivateRoutes />}>
           <Route element={<AppLayout />}>
-            <Route path="/clientes" element={<ClientPage />} />
-            <Route path="/clientes/novo" element={<CreateClientPage />} />
+            <Route index element={<HomePage />} />
 
-            <Route path="/produtos" element={<ProductPage />} />
-            <Route path="/produtos/novo" element={<CreateProductPage />} />
+            <Route path="clientes" element={<ClientPage />} />
+            <Route path="clientes/novo" element={<ClientFormPage />} />
+            <Route path="clientes/:id" element={<ClientFormPage />} />
 
-            <Route path="/unidades" element={<UnitOfMeasurePage />} />
-            <Route path="/unidades/novo" element={<CreateUnitOfMeasurePage />} />
+            <Route path="produtos" element={<ProductPage />} />
+            <Route path="produtos/novo" element={<ProductFormPage />} />
+            <Route path="produtos/:id" element={<ProductFormPage />} />
 
-            <Route path="/pedidos" element={<OrderPage />} />
-            <Route path="/pedidos/novo" element={<CreateOrderPage />} />
+            <Route path="unidades" element={<UnitOfMeasurePage />} />
+            <Route path="unidades/novo" element={<UnitOfMeasureFormPage />} />
+            <Route path="unidades/:id" element={<UnitOfMeasureFormPage />} />
+
+            <Route path="pedidos" element={<OrderPage />} />
+            <Route path="pedidos/novo" element={<OrderFormPage />} />
+            <Route path="pedidos/:id" element={<OrderFormPage />} />
           </Route>
-        </Routes>
-      </BrowserRouter>
-    </>
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
 

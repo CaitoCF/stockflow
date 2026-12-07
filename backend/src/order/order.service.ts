@@ -45,6 +45,7 @@ export class OrderService {
 
     const order = this.orderRepository.create({
       note: dto.note?.trim() || null,
+      totalPrice: 0,
       user,
       client,
     });
@@ -74,6 +75,7 @@ export class OrderService {
           product: {
             unitOfMeasure: true,
           },
+          unitOfMeasure: true,
         },
       },
       order: {
@@ -97,6 +99,7 @@ export class OrderService {
           product: {
             unitOfMeasure: true,
           },
+          unitOfMeasure: true,
         },
       },
     });

@@ -23,6 +23,12 @@ export class CreateOrderItemDto {
   @Min(1)
   productId!: number;
 
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  unitOfMeasureId?: number | null;
+
   @IsDateString()
   @IsOptional()
   expirationDate?: string;

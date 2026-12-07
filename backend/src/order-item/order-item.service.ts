@@ -6,6 +6,7 @@ import { FindOptionsWhere, Repository } from 'typeorm';
 import { OrderItem } from './entities/order-item.entity.js';
 import { Order } from '../order/entities/order.entity.js';
 import { Product } from '../product/entities/product.entity.js';
+import { UnitOfMeasure } from '../unit-of-measure/entities/unit-of-measure.entity.js';
 
 @Injectable()
 export class OrderItemService {
@@ -18,6 +19,9 @@ export class OrderItemService {
 
     @InjectRepository(Product)
     private readonly productRepository: Repository<Product>,
+    
+    @InjectRepository(UnitOfMeasure)
+    private readonly unitOfMeasureRepository: Repository<UnitOfMeasure>,
   ) {}
 
   async create(orderId: number, createOrderItemDto: CreateOrderItemDto) {
@@ -35,7 +39,22 @@ export class OrderItemService {
       throw new NotFoundException('Produto não encontrado');
     }
 
-    const subtotal = Number((createOrderItemDto.quantity * createOrderItemDto.unitPrice).toFixed(2));
+    let unitOfMeasure: UnitOfMeasure | null = null;
+
+    if (createOrderItemDto.unitOfMeasureId != null) {
+      console.log(createOrderItemDto.unitOfMeasureId)
+      unitOfMeasure = await this.unitOfMeasureRepository.findOneBy({
+        id: createOrderItemDto.unitOfMeasureId,
+      });
+
+      if (!unitOfMeasure) {
+        throw new NotFoundException('Unidade de medida não encontrada');
+      }
+    }
+
+    const subtotal = Number(
+      (createOrderItemDto.quantity * createOrderItemDto.unitPrice).toFixed(2),
+    );
 
     const orderItem = this.orderItemRepository.create({
       quantity: createOrderItemDto.quantity,
@@ -44,11 +63,23 @@ export class OrderItemService {
       expirationDate: createOrderItemDto.expirationDate ?? null,
       productId: product.id,
       product,
+      unitOfMeasureId: unitOfMeasure?.id ?? null,
+      unitOfMeasure,
       orderId: order.id,
       order,
     });
 
     const saved = await this.orderItemRepository.save(orderItem);
+
+    const result = await this.orderItemRepository
+      .createQueryBuilder('item')
+      .select('COALESCE(SUM(item.subtotal), 0)', 'total')
+      .where('item.orderId = :orderId', { orderId })
+      .getRawOne<{ total: number | string }>();
+
+    order.totalPrice = Number(result?.total ?? 0);
+
+    await this.orderRepository.save(order);
 
     return this.findOne(saved.id);
   }
@@ -91,6 +122,7 @@ export class OrderItemService {
       where: filter,
       relations: {
         product: true,
+        unitOfMeasure: true,
         order: {
           user: true,
         },
@@ -103,6 +135,7 @@ export class OrderItemService {
       where: { id },
       relations: {
         product: true,
+        unitOfMeasure: true,
         order: {
           user: true,
         },
@@ -152,6 +185,24 @@ export class OrderItemService {
 
     if (UpdateOrderItemDto.expirationDate !== undefined) {
       orderItem.expirationDate = UpdateOrderItemDto.expirationDate;
+    }
+
+    if (UpdateOrderItemDto.unitOfMeasureId !== undefined) {
+      if (UpdateOrderItemDto.unitOfMeasureId === null) {
+        orderItem.unitOfMeasureId = null;
+        orderItem.unitOfMeasure = null;
+      } else {
+        const unitOfMeasure = await this.unitOfMeasureRepository.findOneBy({
+          id: UpdateOrderItemDto.unitOfMeasureId,
+        });
+
+        if (!unitOfMeasure) {
+          throw new NotFoundException('Unidade de medida não encontrada');
+        }
+
+        orderItem.unitOfMeasureId = unitOfMeasure.id;
+        orderItem.unitOfMeasure = unitOfMeasure;
+      }
     }
 
     orderItem.subtotal = Number(
