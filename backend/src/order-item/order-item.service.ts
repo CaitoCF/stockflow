@@ -24,7 +24,7 @@ export class OrderItemService {
     private readonly unitOfMeasureRepository: Repository<UnitOfMeasure>,
   ) {}
 
-  async create(orderId: number, createOrderItemDto: CreateOrderItemDto) {
+  async create(orderId: number, dto: CreateOrderItemDto) {
     const order = await this.orderRepository.findOneBy({ id: orderId });
 
     if (!order) {
@@ -32,7 +32,7 @@ export class OrderItemService {
     }
 
     const product = await this.productRepository.findOneBy({
-      id: createOrderItemDto.productId,
+      id: dto.productId,
     });
 
     if (!product) {
@@ -41,10 +41,9 @@ export class OrderItemService {
 
     let unitOfMeasure: UnitOfMeasure | null = null;
 
-    if (createOrderItemDto.unitOfMeasureId != null) {
-      console.log(createOrderItemDto.unitOfMeasureId)
+    if (dto.unitOfMeasureId != null) {
       unitOfMeasure = await this.unitOfMeasureRepository.findOneBy({
-        id: createOrderItemDto.unitOfMeasureId,
+        id: dto.unitOfMeasureId,
       });
 
       if (!unitOfMeasure) {
@@ -53,14 +52,14 @@ export class OrderItemService {
     }
 
     const subtotal = Number(
-      (createOrderItemDto.quantity * createOrderItemDto.unitPrice).toFixed(2),
+      (dto.quantity * dto.unitPrice).toFixed(2),
     );
 
     const orderItem = this.orderItemRepository.create({
-      quantity: createOrderItemDto.quantity,
-      unitPrice: createOrderItemDto.unitPrice,
+      quantity: dto.quantity,
+      unitPrice: dto.unitPrice,
       subtotal,
-      expirationDate: createOrderItemDto.expirationDate ?? null,
+      expirationDate: dto.expirationDate ?? null,
       productId: product.id,
       product,
       unitOfMeasureId: unitOfMeasure?.id ?? null,
@@ -71,15 +70,7 @@ export class OrderItemService {
 
     const saved = await this.orderItemRepository.save(orderItem);
 
-    const result = await this.orderItemRepository
-      .createQueryBuilder('item')
-      .select('COALESCE(SUM(item.subtotal), 0)', 'total')
-      .where('item.orderId = :orderId', { orderId })
-      .getRawOne<{ total: number | string }>();
-
-    order.totalPrice = Number(result?.total ?? 0);
-
-    await this.orderRepository.save(order);
+    await this.recalculateOrderTotal(orderId);
 
     return this.findOne(saved.id);
   }
@@ -149,7 +140,7 @@ export class OrderItemService {
     return orderItem;
   }
 
-  async update(id: number, UpdateOrderItemDto: UpdateOrderItemDto) {
+  async update(id: number, dto: UpdateOrderItemDto) {
     const orderItem = await this.orderItemRepository.findOne({
       where: { id },
       relations: {
@@ -162,9 +153,9 @@ export class OrderItemService {
       throw new NotFoundException('Item do pedido não encontrado');
     }
 
-    if (UpdateOrderItemDto.productId !== undefined) {
+    if (dto.productId !== undefined) {
       const product = await this.productRepository.findOneBy({
-        id: UpdateOrderItemDto.productId,
+        id: dto.productId,
       });
 
       if (!product) {
@@ -175,25 +166,25 @@ export class OrderItemService {
       orderItem.product = product;
     }
 
-    if (UpdateOrderItemDto.quantity !== undefined) {
-      orderItem.quantity = UpdateOrderItemDto.quantity;
+    if (dto.quantity !== undefined) {
+      orderItem.quantity = dto.quantity;
     }
 
-    if (UpdateOrderItemDto.unitPrice !== undefined) {
-      orderItem.unitPrice = UpdateOrderItemDto.unitPrice;
+    if (dto.unitPrice !== undefined) {
+      orderItem.unitPrice = dto.unitPrice;
     }
 
-    if (UpdateOrderItemDto.expirationDate !== undefined) {
-      orderItem.expirationDate = UpdateOrderItemDto.expirationDate;
+    if (dto.expirationDate !== undefined) {
+      orderItem.expirationDate = dto.expirationDate;
     }
 
-    if (UpdateOrderItemDto.unitOfMeasureId !== undefined) {
-      if (UpdateOrderItemDto.unitOfMeasureId === null) {
+    if (dto.unitOfMeasureId !== undefined) {
+      if (dto.unitOfMeasureId === null) {
         orderItem.unitOfMeasureId = null;
         orderItem.unitOfMeasure = null;
       } else {
         const unitOfMeasure = await this.unitOfMeasureRepository.findOneBy({
-          id: UpdateOrderItemDto.unitOfMeasureId,
+          id: dto.unitOfMeasureId,
         });
 
         if (!unitOfMeasure) {
@@ -211,18 +202,38 @@ export class OrderItemService {
 
     await this.orderItemRepository.save(orderItem);
 
+    await this.recalculateOrderTotal(orderItem.orderId);
+
     return this.findOne(id);
   }
 
   async remove(id: number) {
-    const result = await this.orderItemRepository.delete(id);
+    const orderItem = await this.orderItemRepository.findOneBy({ id });
 
-    if (!result.affected) {
+    if (!orderItem) {
       throw new NotFoundException('Item do pedido não encontrado');
     }
+
+    const orderId = orderItem.orderId;
+
+    await this.orderItemRepository.remove(orderItem);
+
+    await this.recalculateOrderTotal(orderId);
 
     return {
       message: 'Item removido do pedido com sucesso',
     };
+  }
+
+  private async recalculateOrderTotal(orderId: number): Promise<void> {
+    const result = await this.orderItemRepository
+      .createQueryBuilder('item')
+      .select('COALESCE(SUM(item.subtotal), 0)', 'total')
+      .where('item.orderId = :orderId', { orderId })
+      .getRawOne<{ total: number | string }>();
+
+    await this.orderRepository.update(orderId, {
+      totalPrice: Number(result?.total ?? 0),
+    });
   }
 }

@@ -2,13 +2,14 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { ShieldUser } from "lucide-react";
 import { api } from "../../lib/api";
+import { formatPhone } from "../../utils/formatPhone";
+import { useConfirmation } from "../../hooks/useConfirmation";
 
 export const ClientFormPage = () => {
   const navigate = useNavigate();
-
   const { id } = useParams();
-
   const isEditing = id !== undefined;
+  const { confirm, confirmationModal } = useConfirmation();
 
   const [form, setForm] = useState({
     name: "",
@@ -16,26 +17,8 @@ export const ClientFormPage = () => {
     phone: "",
   });
 
-  const formatPhone = (value: string) => {
-    const digits = value.replace(/\D/g, "").slice(0, 11);
-
-    if (digits.length <= 2) {
-      return digits ? `(${digits}` : "";
-    }
-
-    const ddd = digits.slice(0, 2);
-    const number = digits.slice(2);
-    const isMobile = digits.length > 10 || digits[2] === "9";
-    const firstPartLength = isMobile ? 5 : 4;
-
-    if (number.length <= firstPartLength) {
-      return `(${ddd}) ${number}`;
-    }
-
-    return `(${ddd}) ${number.slice(0, firstPartLength)}-${number.slice(firstPartLength)}`;
-  };
-
   useEffect(() => {
+    setForm({ name: "", email: "", phone: "" });
     if (!id) return;
 
     const getItem = async () => {
@@ -45,7 +28,7 @@ export const ClientFormPage = () => {
         setForm({
           name: response.data.name,
           email: response.data.email,
-          phone: response.data.phone,
+          phone: formatPhone(response.data.phone ?? ""),
         });
       } catch (error) {
         console.log(error);
@@ -57,21 +40,26 @@ export const ClientFormPage = () => {
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    
+
     const payload = {
       name: form.name.trim(),
       email: form.email.trim(),
-      phone: form.phone.trim() || undefined
+      phone: form.phone.replace(/\D/g, "") || undefined,
     };
+
+    const confirmed = await confirm({
+      message: "Deseja realmente salvar os dados deste cliente?",
+      confirmText: "Salvar",
+    });
+
+    if (!confirmed) return;
 
     try {
       if (isEditing) {
         await api.patch(`/client/${id}`, payload);
       } else {
-        await api.post('/client', payload);
+        await api.post("/client", payload);
       }
-
-      navigate("/clientes", { replace: true });
     } catch (error) {
       console.error(error);
     }
@@ -84,16 +72,22 @@ export const ClientFormPage = () => {
           Clientes
         </Link>
         <span>/</span>
-        <span className="text-gray-900">Novo cliente</span>
+        <span className="text-gray-900">
+          {isEditing ? "Editar Cliente" : "Novo cliente"}
+        </span>
       </div>
 
       <div>
         <div className="flex gap-2">
-          <ShieldUser size={40} className="text-blue-600"/>
-          <h1 className="text-3xl font-bold text-gray-900">Novo cliente</h1>
+          <ShieldUser size={40} className="text-blue-600" />
+          <h1 className="text-3xl font-bold text-gray-900">
+            {isEditing ? "Editar Cliente" : "Novo cliente"}
+          </h1>
         </div>
         <p className="mt-2 ml-2 text-gray-500">
-          Cadastre um novo cliente no StockFlow.
+          {isEditing
+            ? "Altere as informações do cliente."
+            : "Cadastre um novo cliente no StockFlow."}
         </p>
       </div>
 
@@ -186,6 +180,14 @@ export const ClientFormPage = () => {
           </button>
 
           <button
+            type="button"
+            onClick={() => navigate("/clientes/novo")}
+            className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+          >
+            Novo
+          </button>
+
+          <button
             type="submit"
             className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
@@ -193,6 +195,8 @@ export const ClientFormPage = () => {
           </button>
         </div>
       </form>
+
+      {confirmationModal}
     </div>
   );
 };

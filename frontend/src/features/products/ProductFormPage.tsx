@@ -5,20 +5,19 @@ import CurrencyInput from "react-currency-input-field";
 import { SelectInput } from "../../components/ui/SelectInput";
 import { api } from "../../lib/api";
 import type { UnitOfMeasure } from "../orders/types/order.types";
+import { useConfirmation } from "../../hooks/useConfirmation";
 
 export const ProductFormPage = () => {
   const navigate = useNavigate();
-
   const { id } = useParams();
-
   const isEditing = id !== undefined;
+  const { confirm, confirmationModal } = useConfirmation();
 
   const [form, setForm] = useState({
     name: "",
     defaultPrice: "",
     unitOfMeasureId: 0,
   });
-
   const [units, setUnits] = useState<UnitOfMeasure[]>([]);
 
   useEffect(() => {
@@ -36,6 +35,7 @@ export const ProductFormPage = () => {
   }, []);
 
   useEffect(() => {
+    setForm({ name: "", defaultPrice: "", unitOfMeasureId: 0 });
     if (!id) return;
 
     const getItem = async () => {
@@ -61,10 +61,17 @@ export const ProductFormPage = () => {
     const payload = {
       name: form.name.trim(),
       defaultPrice: form.defaultPrice
-        ? Number(form.defaultPrice.replace(/\./g, '').replace(',', '.'))
+        ? Number(form.defaultPrice.replace(/\./g, "").replace(",", "."))
         : undefined,
-      unitOfMeasureId: form.unitOfMeasureId || undefined,
+      unitOfMeasureId: form.unitOfMeasureId || null,
     };
+
+    const confirmed = await confirm({
+      message: "Deseja realmente salvar os dados deste produto?",
+      confirmText: "Salvar",
+    });
+
+    if (!confirmed) return;
 
     try {
       if (isEditing) {
@@ -72,8 +79,6 @@ export const ProductFormPage = () => {
       } else {
         await api.post("/product", payload);
       }
-
-      navigate("/produtos", { replace: true });
     } catch (error) {
       console.error(error);
     }
@@ -86,16 +91,22 @@ export const ProductFormPage = () => {
           Produtos
         </Link>
         <span>/</span>
-        <span className="text-gray-900">Novo produto</span>
+        <span className="text-gray-900">
+          {isEditing ? "Editar produto" : "Novo produto"}
+        </span>
       </div>
 
       <div>
         <div className="flex gap-2">
           <ShieldUser size={40} className="text-blue-600" />
-          <h1 className="text-3xl font-bold text-gray-900">Novo produto</h1>
+          <h1 className="text-3xl font-bold text-gray-900">
+            {isEditing ? "Editar produto" : "Novo produto"}
+          </h1>
         </div>
         <p className="mt-2 ml-2 text-gray-500">
-          Cadastre um novo produto no StockFlow.
+          {isEditing
+            ? "Altere as informações do produto."
+            : "Cadastre um novo produto no StockFlow."}
         </p>
       </div>
 
@@ -163,14 +174,13 @@ export const ProductFormPage = () => {
                 htmlFor="unitOfMeasure"
                 className="mb-2 block text-sm font-medium text-gray-700"
               >
-                Unidade de Medida *
+                Unidade de Medida
               </label>
 
               <SelectInput
                 id="unitOfMeasureId"
                 value={form.unitOfMeasureId || ""}
                 placeholder="Selecione uma unidade de medida"
-                required
                 options={units.map((unit) => ({
                   value: unit.id,
                   label: `${unit.name} (${unit.symbol ?? ""})`,
@@ -196,6 +206,14 @@ export const ProductFormPage = () => {
           </button>
 
           <button
+            type="button"
+            onClick={() => navigate("/produtos/novo")}
+            className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+          >
+            Novo
+          </button>
+
+          <button
             type="submit"
             className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
@@ -203,6 +221,8 @@ export const ProductFormPage = () => {
           </button>
         </div>
       </form>
+
+      {confirmationModal}
     </div>
   );
 };

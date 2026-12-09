@@ -7,6 +7,7 @@ import { User } from '../user/entities/user.entity.js';
 import { Client } from '../client/entities/client.entity.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
 import { UpdateOrderDto } from './dto/update-order.dto.js';
+import { OrderStatus } from '../common/enums/order-status.enum.js';
 
 @Injectable()
 export class OrderService {
@@ -48,6 +49,7 @@ export class OrderService {
       totalPrice: 0,
       user,
       client,
+      status: dto.status ?? OrderStatus.PENDING,
     });
 
     const saved = await this.orderRepository.save(order);
@@ -144,6 +146,10 @@ export class OrderService {
 
     if (dto.note !== undefined) {
       order.note = dto.note.trim() || null;
+    }
+
+    if (dto.status !== undefined) {
+      order.status = dto.status;
     }
 
     await this.orderRepository.save(order);

@@ -2,16 +2,18 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useEffect, useMemo, useState } from "react";
 import type { SyntheticEvent } from "react";
 import axios from "axios";
-import {
-  ShoppingCart,
-  Plus,
-  Trash2,
-  Package,
-} from "lucide-react";
+import { ShoppingCart, Plus, Trash2, Package } from "lucide-react";
 import { SelectInput } from "../../components/ui/SelectInput";
 import CurrencyInput from "react-currency-input-field";
-import type { Client, Product, UnitOfMeasure } from "./types/order.types";
+import {
+  type Client,
+  type OrderStatus,
+  type Product,
+  type UnitOfMeasure,
+  orderStatusOptions,
+} from "./types/order.types";
 import { api } from "../../lib/api";
+import { useConfirmation } from "../../hooks/useConfirmation";
 
 interface OrderItemForm {
   id?: number;
@@ -26,6 +28,7 @@ interface OrderItemForm {
 interface OrderForm {
   note: string;
   clientId: number;
+  status: OrderStatus;
   items: OrderItemForm[];
 }
 
@@ -45,6 +48,7 @@ interface OrderResponse {
   note: string | null;
   clientId?: number;
   client?: Client;
+  status: OrderStatus;
   items: OrderItemResponse[];
 }
 
@@ -96,12 +100,13 @@ const getErrorMessage = (error: unknown) => {
 export const OrderFormPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-
   const isEditing = id !== undefined;
+  const { confirm, confirmationModal } = useConfirmation();
 
   const [form, setForm] = useState<OrderForm>({
     note: "",
     clientId: 0,
+    status: "pending",
     items: [createEmptyItem()],
   });
 
@@ -119,7 +124,7 @@ export const OrderFormPage = () => {
       const quantity = Number(item.quantity) || 0;
       const unitPrice = parseCurrency(item.unitPrice);
 
-      return total + quantity * unitPrice;
+      return total + Number((quantity * unitPrice).toFixed(2));
     }, 0);
   }, [form.items]);
 
@@ -133,45 +138,38 @@ export const OrderFormPage = () => {
   const removeItem = (orderItemId: string) => {
     setForm((prev) => ({
       ...prev,
-      items: prev.items.filter(
-        (item) => item.orderItemId !== orderItemId,
-      ),
+      items: prev.items.filter((item) => item.orderItemId !== orderItemId),
     }));
   };
 
-  const updateItem = (
-    orderItemId: string,
-    data: Partial<OrderItemForm>,
-  ) => {
+  const updateItem = (orderItemId: string, data: Partial<OrderItemForm>) => {
     setForm((prev) => ({
       ...prev,
       items: prev.items.map((item) =>
-        item.orderItemId === orderItemId
-          ? { ...item, ...data }
-          : item,
+        item.orderItemId === orderItemId ? { ...item, ...data } : item,
       ),
     }));
   };
 
-  const handleProductChange = (
-    orderItemId: string,
-    value: string,
-  ) => {
+  const handleProductChange = (orderItemId: string, value: string) => {
     const productId = Number(value);
-    const product = products.find(
-      (item) => item.id === productId,
-    );
+    const product = products.find((item) => item.id === productId);
 
     updateItem(orderItemId, {
       productId,
       unitOfMeasureId: product?.unitOfMeasureId ?? 0,
-      unitPrice: product
-        ? Number(product.defaultPrice).toFixed(2)
-        : "",
+      unitPrice: product ? Number(product.defaultPrice).toFixed(2) : "",
     });
   };
 
   useEffect(() => {
+    setForm({
+      note: "",
+      clientId: 0,
+      status: "pending",
+      items: [createEmptyItem()],
+    });
+
     let active = true;
 
     const getData = async () => {
@@ -198,35 +196,33 @@ export const OrderFormPage = () => {
           setForm({
             note: "",
             clientId: 0,
+            status: "pending",
             items: [createEmptyItem()],
           });
 
           return;
         }
 
-        const response = await api.get<OrderResponse>(
-          `/order/${id}`,
-        );
+        const response = await api.get<OrderResponse>(`/order/${id}`);
 
         if (!active) return;
 
         const order = response.data;
         const orderItems = order.items ?? [];
-        console.log(orderItems)
 
-        setInitialItemIds(
-          orderItems.map((item) => item.id),
-        );
+        setInitialItemIds(orderItems.map((item) => item.id));
 
         setForm({
           note: order.note ?? "",
           clientId: order.clientId ?? order.client?.id ?? 0,
+          status: order.status ?? "pending",
           items: orderItems.length
             ? orderItems.map((item) => ({
                 id: item.id,
                 orderItemId: crypto.randomUUID(),
                 productId: item.productId ?? item.product?.id ?? 0,
-                unitOfMeasureId: item.unitOfMeasureId ?? item.unitOfMeasure?.id ?? 0,
+                unitOfMeasureId:
+                  item.unitOfMeasureId ?? item.unitOfMeasure?.id ?? 0,
                 quantity: String(item.quantity),
                 unitPrice: String(item.unitPrice),
                 expirationDate: item.expirationDate?.slice(0, 10) ?? "",
@@ -251,13 +247,12 @@ export const OrderFormPage = () => {
     };
   }, [id]);
 
-  const handleSubmit = async (
-    event: SyntheticEvent<HTMLFormElement>,
-  ) => {
+  const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     setError("");
-    setIsSubmitting(true);
+
+    if (isSubmitting) return;
 
     let orderId: number | null = id ? Number(id) : null;
 
@@ -275,27 +270,21 @@ export const OrderFormPage = () => {
         const unitPrice = parseCurrency(item.unitPrice);
 
         if (!item.productId) {
-          throw new Error(
-            `Selecione um produto no item ${index + 1}.`,
-          );
+          throw new Error(`Selecione um produto no item ${index + 1}.`);
         }
 
         if (!Number.isFinite(quantity) || quantity <= 0) {
-          throw new Error(
-            `Quantidade inválida no item ${index + 1}.`,
-          );
+          throw new Error(`Quantidade inválida no item ${index + 1}.`);
         }
 
         if (!item.unitPrice.trim()) {
-          throw new Error(
-            `Informe o preço do item ${index + 1}.`,
-          );
+          throw new Error(`Informe o preço do item ${index + 1}.`);
         }
 
         return {
           id: item.id,
           productId: item.productId,
-          unitOfMeasureId: item.unitOfMeasureId || undefined,
+          unitOfMeasureId: item.unitOfMeasureId || null,
           quantity,
           unitPrice,
           expirationDate: item.expirationDate || undefined,
@@ -305,7 +294,17 @@ export const OrderFormPage = () => {
       const orderPayload = {
         clientId: form.clientId,
         note: form.note.trim() || undefined,
+        status: form.status,
       };
+
+      const confirmed = await confirm({
+        message: "Deseja realmente salvar os dados deste pedido?",
+        confirmText: "Salvar",
+      });
+
+      if (!confirmed) return;
+
+      setIsSubmitting(true);
 
       if (isEditing && id) {
         await api.patch(`/order/${id}`, orderPayload);
@@ -319,10 +318,6 @@ export const OrderFormPage = () => {
         const removedItemIds = initialItemIds.filter(
           (itemId) => !currentItemIds.has(itemId),
         );
-
-        for (const itemId of removedItemIds) {
-          await api.delete(`/order-item/${itemId}`);
-        }
 
         for (const item of itemsPayload) {
           const payload = {
@@ -339,11 +334,12 @@ export const OrderFormPage = () => {
             await api.post(`/order-item/${id}`, payload);
           }
         }
+
+        for (const itemId of removedItemIds) {
+          await api.delete(`/order-item/${itemId}`);
+        }
       } else {
-        const response = await api.post<OrderResponse>(
-          "/order",
-          orderPayload,
-        );
+        const response = await api.post<OrderResponse>("/order", orderPayload);
 
         orderId = response.data.id;
 
@@ -383,9 +379,7 @@ export const OrderFormPage = () => {
   if (isLoadingData) {
     return (
       <div className="flex min-h-[calc(100vh-68px)] items-center justify-center">
-        <span className="text-sm text-gray-500">
-          Carregando pedido...
-        </span>
+        <span className="text-sm text-gray-500">Carregando pedido...</span>
       </div>
     );
   }
@@ -479,6 +473,28 @@ export const OrderFormPage = () => {
                 }
               />
             </div>
+
+            <div>
+              <label
+                htmlFor="status"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Status *
+              </label>
+
+              <SelectInput
+                id="status"
+                value={form.status}
+                required
+                options={orderStatusOptions}
+                onValueChange={(value) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    status: value as OrderStatus,
+                  }))
+                }
+              />
+            </div>
           </div>
         </section>
 
@@ -511,8 +527,7 @@ export const OrderFormPage = () => {
               );
 
               const subtotal =
-                (Number(item.quantity) || 0) *
-                parseCurrency(item.unitPrice);
+                (Number(item.quantity) || 0) * parseCurrency(item.unitPrice);
 
               return (
                 <div
@@ -539,8 +554,8 @@ export const OrderFormPage = () => {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 grid-cols-3 gap-5 p-5">
-                    <div className="col-span-2">
+                  <div className="grid grid-cols-1 gap-5 p-5 md:grid-cols-3">
+                    <div className="md:col-span-2">
                       <label
                         htmlFor={`product-${item.orderItemId}`}
                         className="mb-2 block text-sm font-medium text-gray-700"
@@ -555,7 +570,7 @@ export const OrderFormPage = () => {
                         required
                         options={products.map((product) => ({
                           value: product.id,
-                          label: `${product.name} (${product.unitOfMeasure.symbol})`,
+                          label: `${product.name} (${product.unitOfMeasure?.symbol || "—"})`,
                         }))}
                         onValueChange={(value) =>
                           handleProductChange(item.orderItemId, value)
@@ -709,14 +724,24 @@ export const OrderFormPage = () => {
           </button>
 
           <button
+            type="button"
+            onClick={() => navigate("/pedidos/novo")}
+            className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+          >
+            Novo
+          </button>
+
+          <button
             type="submit"
             disabled={isSubmitting}
             className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Salvar
+            {isSubmitting ? "Salvando..." : "Salvar"}
           </button>
         </div>
       </form>
+
+      {confirmationModal}
     </div>
   );
 };

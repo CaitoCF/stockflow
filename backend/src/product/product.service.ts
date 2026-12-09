@@ -31,8 +31,13 @@ export class ProductService {
       throw new BadRequestException('O preço é obrigatório.');
     }
 
-    if (dto.unitOfMeasureId === undefined) {
-      throw new BadRequestException('A unidade de medida é obrigatória.');
+    let unitOfMeasure: UnitOfMeasure | null = null;
+
+    if (dto.unitOfMeasureId != null) {
+      unitOfMeasure = await this.findAvailableUnit(
+        dto.unitOfMeasureId,
+        userId,
+      );
     }
 
     const user = await this.userRepository.findOneBy({
@@ -42,11 +47,6 @@ export class ProductService {
     if (!user) {
       throw new NotFoundException('Usuário não encontrado.');
     }
-
-    const unitOfMeasure = await this.findAvailableUnit(
-      dto.unitOfMeasureId,
-      userId,
-    );
 
     const product = this.productRepository.create({
       name: dto.name.trim(),
@@ -132,12 +132,18 @@ export class ProductService {
     }
 
     if (dto.unitOfMeasureId !== undefined) {
-      const unitOfMeasure = await this.findAvailableUnit(
-        dto.unitOfMeasureId,
-        userId,
-      );
+      if (dto.unitOfMeasureId === null) {
+        product.unitOfMeasureId = null;
+        product.unitOfMeasure = null;
+      } else {
+        const unitOfMeasure = await this.findAvailableUnit(
+          dto.unitOfMeasureId,
+          userId,
+        );
 
-      product.unitOfMeasure = unitOfMeasure;
+        product.unitOfMeasureId = unitOfMeasure.id;
+        product.unitOfMeasure = unitOfMeasure;
+      }
     }
 
     await this.productRepository.save(product);

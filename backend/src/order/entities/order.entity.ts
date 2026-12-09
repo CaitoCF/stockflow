@@ -14,6 +14,7 @@ import type { Relation } from 'typeorm';
 import type { User } from '../../user/entities/user.entity.js';
 import type { OrderItem } from '../../order-item/entities/order-item.entity.js';
 import { Client } from '../../client/entities/client.entity.js';
+import { OrderStatus } from '../../common/enums/order-status.enum.js';
 
 @Entity()
 export class Order {
@@ -23,8 +24,17 @@ export class Order {
   @Column({ type: 'text', nullable: true })
   note!: string | null;
 
-  @Column()
-  totalPrice!: number;
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 2,
+    default: 0,
+    transformer: {
+      to: (value: number) => value,
+      from: (value: string | number) => Number(value),
+    },
+  })
+  totalPrice: number;
 
   @Column({ type: 'integer' })
   userId!: number;
@@ -48,6 +58,13 @@ export class Order {
   })
   @JoinColumn({ name: 'clientId' })
   client!: Relation<Client>;
+
+  @Column({
+    type: 'varchar',
+    length: 30,
+    default: OrderStatus.PENDING,
+  })
+  status: OrderStatus;
 
   @CreateDateColumn()
   createdAt!: Date;

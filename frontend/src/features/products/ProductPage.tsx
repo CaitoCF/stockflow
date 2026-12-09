@@ -7,8 +7,8 @@ interface Product {
   id: number;
   name: string;
   defaultPrice: string;
-  unitOfMeasureId: number;
-  unitOfMeasure: UnitOfMeasure;
+  unitOfMeasureId: number | null;
+  unitOfMeasure: UnitOfMeasure | null;
 }
 
 interface UnitOfMeasure {
@@ -154,7 +154,7 @@ export const ProductPage = () => {
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
-                    {item.unitOfMeasure.symbol || "—"}
+                    {item.unitOfMeasure?.symbol || "—"}
                   </td>
 
                   <td className="w-48 px-6 py-4">

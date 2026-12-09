@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ShieldUser } from "lucide-react";
 import { api } from "../../lib/api";
+import { formatPhone } from "../../utils/formatPhone";
 
 interface Client {
   id: number;
@@ -146,7 +147,7 @@ export const ClientPage = () => {
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
-                    {item.phone || "—"}
+                    {item.phone ? formatPhone(item.phone) : "—"}
                   </td>
 
                   <td className="w-48 px-6 py-4">

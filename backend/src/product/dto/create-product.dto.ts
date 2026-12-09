@@ -1,5 +1,5 @@
-import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
 export class CreateProductDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
@@ -12,7 +12,11 @@ export class CreateProductDto {
   @IsOptional()
   defaultPrice?: number;
 
-  @IsNumber()
+  @Transform(({ value }) =>
+    value === "" ? null : value == null ? value : Number(value),
+  )
   @IsOptional()
-  unitOfMeasureId?: number;
+  @IsInt()
+  @Min(1)
+  unitOfMeasureId?: number | null;
 }

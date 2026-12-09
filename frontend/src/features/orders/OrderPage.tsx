@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ShoppingCart } from "lucide-react";
 import { api } from "../../lib/api";
+import { orderStatusOptions } from "./types/order.types";
 
 interface Order {
   id: number;
   note: string;
   totalPrice: number;
+  status: string;
   clientId: number;
   client: Client;
 }
@@ -127,6 +129,9 @@ export const OrderPage = () => {
                 <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
                   Valor Total
                 </th>
+                <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                  Status
+                </th>
                 <th className="w-48 px-6 py-4 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
                   Ações
                 </th>
@@ -137,7 +142,7 @@ export const OrderPage = () => {
               {filteredOrderList.map((item) => (
                 <tr key={item.id} className="transition hover:bg-gray-50">
                   <td className="whitespace-nowrap px-6 py-4">
-                    <span className="text-sm text-gray-900">{item.note}</span>
+                    <span className="text-sm text-gray-900">{item.id}</span>
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
@@ -148,6 +153,10 @@ export const OrderPage = () => {
                     {item.totalPrice != null
                       ? formatCurrency(item.totalPrice)
                       : "—"}
+                  </td>
+
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
+                    {orderStatusOptions.find((status) => status.value === item.status)?.label ?? item.status}
                   </td>
 
                   <td className="w-48 px-6 py-4">

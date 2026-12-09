@@ -36,7 +36,7 @@ export const SelectInput = ({
         onChange={(event) => onValueChange(event.target.value)}
         className={`h-12 w-full appearance-none rounded-lg border border-gray-300 bg-white px-4 pr-10 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 ${value === "" ? "text-gray-400" : "text-gray-700"} ${className}`}
       >
-        <option value="" disabled>
+        <option value="" disabled={required}>
           {placeholder}
         </option>
 

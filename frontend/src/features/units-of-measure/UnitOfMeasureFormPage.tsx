@@ -2,13 +2,13 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { Ruler } from "lucide-react";
 import { api } from "../../lib/api";
+import { useConfirmation } from "../../hooks/useConfirmation";
 
 export const UnitOfMeasureFormPage = () => {
   const navigate = useNavigate();
-
   const { id } = useParams();
-
   const isEditing = id !== undefined;
+  const { confirm, confirmationModal } = useConfirmation();
 
   const [form, setForm] = useState({
     name: "",
@@ -17,14 +17,19 @@ export const UnitOfMeasureFormPage = () => {
   });
 
   useEffect(() => {
+    setForm({ name: "", code: "", symbol: "" });
     if (!id) return;
 
     const getItem = async () => {
       try {
         const response = await api.get(`/unit-of-measure/${id}`);
 
-        setForm({ name: response.data.name, code: response.data.code, symbol: response.data.symbol });
-      } catch(error) {
+        setForm({
+          name: response.data.name,
+          code: response.data.code,
+          symbol: response.data.symbol,
+        });
+      } catch (error) {
         console.log(error);
       }
     };
@@ -34,21 +39,26 @@ export const UnitOfMeasureFormPage = () => {
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    
+
     const payload = {
       name: form.name.trim(),
       symbol: form.symbol.trim(),
-      code: form.code.trim()
+      code: form.code.trim(),
     };
+
+    const confirmed = await confirm({
+      message: "Deseja realmente salvar os dados desta unidade de medida?",
+      confirmText: "Salvar",
+    });
+
+    if (!confirmed) return;
 
     try {
       if (isEditing) {
         await api.patch(`/unit-of-measure/${id}`, payload);
       } else {
-        await api.post('/unit-of-measure', payload);
+        await api.post("/unit-of-measure", payload);
       }
-
-      navigate("/unidades", { replace: true });
     } catch (error) {
       console.error(error);
     }
@@ -66,13 +76,15 @@ export const UnitOfMeasureFormPage = () => {
 
       <div>
         <div className="flex gap-2">
-          <Ruler size={40} className="text-blue-600"/>
+          <Ruler size={40} className="text-blue-600" />
           <h1 className="text-3xl font-bold text-gray-900">
-            {isEditing ? 'Editar unidade de medida' : 'Nova unidade de medida'}
+            {isEditing ? "Editar unidade de medida" : "Nova unidade de medida"}
           </h1>
         </div>
         <p className="mt-2 ml-2 text-gray-500">
-          Cadastre uma nova unidade de medida no StockFlow.
+          {isEditing
+            ? "Altere as informações da unidade de medida."
+            : "Cadastre uma nova unidade de medida no StockFlow."}
         </p>
       </div>
 
@@ -164,6 +176,14 @@ export const UnitOfMeasureFormPage = () => {
           </button>
 
           <button
+            type="button"
+            onClick={() => navigate("/unidades/novo")}
+            className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+          >
+            Novo
+          </button>
+
+          <button
             type="submit"
             className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
@@ -171,6 +191,8 @@ export const UnitOfMeasureFormPage = () => {
           </button>
         </div>
       </form>
+
+      {confirmationModal}
     </div>
   );
 };

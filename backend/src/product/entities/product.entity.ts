@@ -9,7 +9,7 @@ import {
 } from 'typeorm';
 
 import type { Relation } from 'typeorm';
-import type { UnitOfMeasure } from '../../unit-of-measure/entities/unit-of-measure.entity.js';
+import { UnitOfMeasure } from '../../unit-of-measure/entities/unit-of-measure.entity.js';
 import type { User } from '../../user/entities/user.entity.js';
 
 @Entity()
@@ -26,12 +26,12 @@ export class Product {
   @Column({ type: 'integer', nullable: true })
   unitOfMeasureId: number | null;
 
-  @ManyToOne('UnitOfMeasure', 'products', {
-    nullable: false,
+  @ManyToOne(() => UnitOfMeasure, {
+    nullable: true,
     onDelete: 'RESTRICT',
   })
   @JoinColumn({ name: 'unitOfMeasureId' })
-  unitOfMeasure: Relation<UnitOfMeasure>;
+  unitOfMeasure: Relation<UnitOfMeasure> | null;
 
   @Column({ type: 'integer', nullable: false })
   userId: number;
