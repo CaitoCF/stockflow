@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { ShoppingCart } from "lucide-react";
 import { api } from "../../lib/api";
 import { orderStatusOptions } from "./types/order.types";
+import { useToast } from "../../components/ui/Toast";
+import axios from "axios";
 
 interface Order {
   id: number;
@@ -26,6 +28,8 @@ const formatCurrency = (value: number | string) => {
 };
 
 export const OrderPage = () => {
+  const { notifySuccess, notifyError } = useToast();
+
   const [list, setList] = useState<Order[]>([]);
   const [search, setSearch] = useState("");
 
@@ -47,8 +51,19 @@ export const OrderPage = () => {
     try {
       await api.delete(`/order/${id}`);
       setList((current) => current.filter((item) => item.id !== id));
+      notifySuccess("Pedido excluído com sucesso.");
     } catch (error) {
-      console.error(error);
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message
+        : null;
+
+        console.log(error)
+
+      notifyError(
+        typeof message === "string"
+          ? message
+          : "Não foi possível excluir o pedido.",
+      );
     }
   };
 

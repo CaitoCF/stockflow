@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,6 +13,7 @@ import { User } from '../user/entities/user.entity.js';
 import { UnitOfMeasure } from '../unit-of-measure/entities/unit-of-measure.entity.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
+import { OrderItem } from '../order-item/entities/order-item.entity.js';
 
 @Injectable()
 export class ProductService {
@@ -24,6 +26,9 @@ export class ProductService {
 
     @InjectRepository(UnitOfMeasure)
     private readonly unitOfMeasureRepository: Repository<UnitOfMeasure>,
+
+    @InjectRepository(OrderItem)
+    private readonly orderItemRepository: Repository<OrderItem>,
   ) {}
 
   async create(dto: CreateProductDto, userId: number) {
@@ -163,6 +168,16 @@ export class ProductService {
 
     if (!product) {
       throw new NotFoundException('Produto não encontrado.');
+    }
+
+    const hasOrderItems = await this.orderItemRepository.exists({
+      where: { productId: id },
+    });
+
+    if (hasOrderItems) {
+      throw new ConflictException(
+        "Não é possível excluir um produto que possui pedidos.",
+      );
     }
 
     await this.productRepository.remove(product);

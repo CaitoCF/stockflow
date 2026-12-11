@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Ruler } from "lucide-react";
 import { api } from "../../lib/api";
+import { useToast } from "../../components/ui/Toast";
+import axios from "axios";
 
 interface UnitOfMeasure {
   id: number;
@@ -11,6 +13,8 @@ interface UnitOfMeasure {
 }
 
 export const UnitOfMeasurePage = () => {
+  const { notifySuccess, notifyError } = useToast();
+
   const [list, setList] = useState<UnitOfMeasure[]>([]);
   const [search, setSearch] = useState("");
 
@@ -33,9 +37,20 @@ export const UnitOfMeasurePage = () => {
 
     try {
       await api.delete(`/unit-of-measure/${id}`);
+      notifySuccess("Unidade de medida excluído com sucesso.");
       setList((current) => current.filter((item) => item.id !== id));
     } catch (error) {
-      console.error(error);
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message
+        : null;
+
+        console.log(error)
+
+      notifyError(
+        typeof message === "string"
+          ? message
+          : "Não foi possível excluir a unidade de medida.",
+      );
     }
   };
 

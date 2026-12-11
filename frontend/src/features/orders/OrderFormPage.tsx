@@ -14,6 +14,7 @@ import {
 } from "./types/order.types";
 import { api } from "../../lib/api";
 import { useConfirmation } from "../../hooks/useConfirmation";
+import { useToast } from "../../components/ui/Toast";
 
 interface OrderItemForm {
   id?: number;
@@ -102,6 +103,7 @@ export const OrderFormPage = () => {
   const { id } = useParams();
   const isEditing = id !== undefined;
   const { confirm, confirmationModal } = useConfirmation();
+  const { notifySuccess } = useToast();
 
   const [form, setForm] = useState<OrderForm>({
     note: "",
@@ -338,6 +340,8 @@ export const OrderFormPage = () => {
         for (const itemId of removedItemIds) {
           await api.delete(`/order-item/${itemId}`);
         }
+
+        notifySuccess("Pedido atualizado com sucesso.");
       } else {
         const response = await api.post<OrderResponse>("/order", orderPayload);
 
@@ -356,9 +360,10 @@ export const OrderFormPage = () => {
             expirationDate: item.expirationDate,
           });
         }
-      }
 
-      navigate("/pedidos", { replace: true });
+        notifySuccess("Pedido cadastrado com sucesso.");
+        navigate(`/pedidos/${orderId}`, { replace: true });
+      }
     } catch (error) {
       const message = getErrorMessage(error);
 
@@ -723,13 +728,15 @@ export const OrderFormPage = () => {
             Cancelar
           </button>
 
-          <button
-            type="button"
-            onClick={() => navigate("/pedidos/novo")}
-            className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-          >
-            Novo
-          </button>
+          {isEditing && (
+            <button
+              type="button"
+              onClick={() => navigate("/pedidos/novo")}
+              className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+            >
+              Novo
+            </button>
+          )}
 
           <button
             type="submit"

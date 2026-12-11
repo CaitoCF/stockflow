@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Package } from "lucide-react";
 import { api } from "../../lib/api";
+import { useToast } from "../../components/ui/Toast";
+import axios from "axios";
 
 interface Product {
   id: number;
@@ -18,6 +20,8 @@ interface UnitOfMeasure {
 }
 
 export const ProductPage = () => {
+  const { notifySuccess, notifyError } = useToast();
+
   const [list, setList] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
 
@@ -48,8 +52,19 @@ export const ProductPage = () => {
     try {
       await api.delete(`/product/${id}`);
       setList((current) => current.filter((item) => item.id !== id));
+      notifySuccess("Produto excluído com sucesso.");
     } catch (error) {
-      console.error(error);
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message
+        : null;
+
+        console.log(error)
+
+      notifyError(
+        typeof message === "string"
+          ? message
+          : "Não foi possível excluir o produto.",
+      );
     }
   };
 

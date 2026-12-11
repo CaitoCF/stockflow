@@ -6,12 +6,14 @@ import { SelectInput } from "../../components/ui/SelectInput";
 import { api } from "../../lib/api";
 import type { UnitOfMeasure } from "../orders/types/order.types";
 import { useConfirmation } from "../../hooks/useConfirmation";
+import { useToast } from "../../components/ui/Toast";
 
 export const ProductFormPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEditing = id !== undefined;
   const { confirm, confirmationModal } = useConfirmation();
+  const { notifySuccess, notifyError } = useToast();
 
   const [form, setForm] = useState({
     name: "",
@@ -76,11 +78,15 @@ export const ProductFormPage = () => {
     try {
       if (isEditing) {
         await api.patch(`/product/${id}`, payload);
+        notifySuccess("Produto atualizado com sucesso.");
       } else {
-        await api.post("/product", payload);
+        const response = await api.post<{ id: number }>("/product", payload);
+        notifySuccess("Produto cadastrado com sucesso.");
+        navigate(`/produtos/${response.data.id}`, { replace: true });
       }
     } catch (error) {
       console.error(error);
+      notifyError("Não foi possível salvar o produto.");
     }
   };
 
@@ -205,13 +211,15 @@ export const ProductFormPage = () => {
             Cancelar
           </button>
 
-          <button
-            type="button"
-            onClick={() => navigate("/produtos/novo")}
-            className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-          >
-            Novo
-          </button>
+          {isEditing && (
+            <button
+              type="button"
+              onClick={() => navigate("/produtos/novo")}
+              className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+            >
+              Novo
+            </button>
+          )}
 
           <button
             type="submit"

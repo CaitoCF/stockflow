@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { ShieldUser } from "lucide-react";
 import { api } from "../../lib/api";
 import { formatPhone } from "../../utils/formatPhone";
+import { useToast } from "../../components/ui/Toast";
+import axios from "axios";
 
 interface Client {
   id: number;
@@ -13,6 +15,8 @@ interface Client {
 }
 
 export const ClientPage = () => {
+  const { notifySuccess, notifyError } = useToast();
+
   const [list, setList] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
 
@@ -36,8 +40,17 @@ export const ClientPage = () => {
     try {
       await api.delete(`/client/${id}`);
       setList((current) => current.filter((item) => item.id !== id));
+      notifySuccess("Cliente excluído com sucesso.");
     } catch (error) {
-      console.error(error);
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message
+        : null;
+
+      notifyError(
+        typeof message === "string"
+          ? message
+          : "Não foi possível excluir o cliente.",
+      );
     }
   };
 

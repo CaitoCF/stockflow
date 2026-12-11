@@ -4,12 +4,14 @@ import { ShieldUser } from "lucide-react";
 import { api } from "../../lib/api";
 import { formatPhone } from "../../utils/formatPhone";
 import { useConfirmation } from "../../hooks/useConfirmation";
+import { useToast } from "../../components/ui/Toast";
 
 export const ClientFormPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEditing = id !== undefined;
   const { confirm, confirmationModal } = useConfirmation();
+  const { notifySuccess, notifyError } = useToast();
 
   const [form, setForm] = useState({
     name: "",
@@ -57,11 +59,15 @@ export const ClientFormPage = () => {
     try {
       if (isEditing) {
         await api.patch(`/client/${id}`, payload);
+        notifySuccess("Cliente atualizado com sucesso.");
       } else {
-        await api.post("/client", payload);
+        const response = await api.post<{ id: number }>("/client", payload);
+        notifySuccess("Cliente cadastrado com sucesso.");
+        navigate(`/clientes/${response.data.id}`, { replace: true });
       }
     } catch (error) {
       console.error(error);
+      notifyError("Não foi possível salvar o cliente.");
     }
   };
 
@@ -179,13 +185,15 @@ export const ClientFormPage = () => {
             Cancelar
           </button>
 
-          <button
-            type="button"
-            onClick={() => navigate("/clientes/novo")}
-            className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-          >
-            Novo
-          </button>
+          {isEditing && (
+            <button
+              type="button"
+              onClick={() => navigate("/clientes/novo")}
+              className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+            >
+              Novo
+            </button>
+          )}
 
           <button
             type="submit"

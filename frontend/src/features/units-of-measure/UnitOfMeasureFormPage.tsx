@@ -3,12 +3,14 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { Ruler } from "lucide-react";
 import { api } from "../../lib/api";
 import { useConfirmation } from "../../hooks/useConfirmation";
+import { useToast } from "../../components/ui/Toast";
 
 export const UnitOfMeasureFormPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEditing = id !== undefined;
   const { confirm, confirmationModal } = useConfirmation();
+  const { notifySuccess, notifyError } = useToast();
 
   const [form, setForm] = useState({
     name: "",
@@ -56,11 +58,18 @@ export const UnitOfMeasureFormPage = () => {
     try {
       if (isEditing) {
         await api.patch(`/unit-of-measure/${id}`, payload);
+        notifySuccess("Unidade de medida atualizada com sucesso.");
       } else {
-        await api.post("/unit-of-measure", payload);
+        const response = await api.post<{ id: number }>(
+          "/unit-of-measure",
+          payload,
+        );
+        notifySuccess("Unidade de medida cadastrada com sucesso.");
+        navigate(`/unidades/${response.data.id}`, { replace: true });
       }
     } catch (error) {
       console.error(error);
+      notifyError("Não foi possível salvar a unidade de medida.");
     }
   };
 
@@ -175,13 +184,15 @@ export const UnitOfMeasureFormPage = () => {
             Cancelar
           </button>
 
-          <button
-            type="button"
-            onClick={() => navigate("/unidades/novo")}
-            className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-          >
-            Novo
-          </button>
+          {isEditing && (
+            <button
+              type="button"
+              onClick={() => navigate("/unidades/novo")}
+              className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+            >
+              Novo
+            </button>
+          )}
 
           <button
             type="submit"
