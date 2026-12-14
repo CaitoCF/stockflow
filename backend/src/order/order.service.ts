@@ -46,6 +46,7 @@ export class OrderService {
 
     const order = this.orderRepository.create({
       note: dto.note?.trim() || null,
+      orderDate: dto.orderDate,
       totalPrice: 0,
       user,
       client,

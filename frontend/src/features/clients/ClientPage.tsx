@@ -114,10 +114,10 @@ export const ClientPage = () => {
             </p>
           </div>
 
-          <div className="relative w-full sm:max-w-xs">
+          <div className="relative w-full sm:max-w-sm">
             <input
               type="text"
-              placeholder="Pesquisar clientes..."
+              placeholder="Pesquisar por nome, e-mail ou telefone"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="h-11 w-full rounded-lg border border-gray-300 bg-gray-50 px-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
@@ -147,12 +147,10 @@ export const ClientPage = () => {
             <tbody className="divide-y divide-gray-100">
               {filteredClientList.map((item) => (
                 <tr key={item.id} className="transition hover:bg-gray-50">
-                  <td className="whitespace-nowrap px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm font-medium text-gray-900">
-                        {item.name}
-                      </span>
-                    </div>
+                  <td className="max-w-xs min-w-3xs whitespace-normal break-words px-6 py-4">
+                    <span className="text-sm font-medium text-gray-900">
+                      {item.name}
+                    </span>
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">

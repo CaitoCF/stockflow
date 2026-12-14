@@ -8,11 +8,21 @@ import axios from "axios";
 
 interface Order {
   id: number;
-  note: string;
+  note: string | null;
   totalPrice: number;
   status: string;
   clientId: number;
   client: Client;
+  items: OrderItem[];
+}
+
+interface OrderItem {
+  id: number;
+  productId: number;
+  product?: {
+    id: number;
+    name: string;
+  } | null;
 }
 
 interface Client {
@@ -38,9 +48,25 @@ export const OrderPage = () => {
 
     if (!term) return list;
 
-    return list.filter((list) =>
-      [list.note].some((value) => value.toLowerCase().includes(term)),
-    );
+    return list.filter((order) => {
+      const values = [
+        order.id.toString(),
+        order.note ?? "",
+        order.client?.name ?? "",
+        order.status,
+        order.totalPrice.toString(),
+      ];
+
+      const matchesOrder = values.some((value) =>
+        value.toLowerCase().includes(term),
+      );
+
+      const matchesProduct = order.items?.some((item) =>
+        item.product?.name?.toLowerCase().includes(term),
+      );
+
+      return matchesOrder || matchesProduct;
+    });
   }, [list, search]);
 
   const handleDelete = async (id: number) => {
@@ -57,7 +83,7 @@ export const OrderPage = () => {
         ? error.response?.data?.message
         : null;
 
-        console.log(error)
+      console.log(error);
 
       notifyError(
         typeof message === "string"
@@ -120,10 +146,10 @@ export const OrderPage = () => {
             </p>
           </div>
 
-          <div className="relative w-full sm:max-w-xs">
+          <div className="relative w-full sm:max-w-sm">
             <input
               type="text"
-              placeholder="Pesquisar pedidos..."
+              placeholder="Pesquisar pedidos por id, cliente, valor, status ou produtos"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="h-11 w-full rounded-lg border border-gray-300 bg-gray-50 px-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
@@ -147,6 +173,9 @@ export const OrderPage = () => {
                 <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
                   Status
                 </th>
+                <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                  Obs
+                </th>
                 <th className="w-48 px-6 py-4 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
                   Ações
                 </th>
@@ -160,8 +189,8 @@ export const OrderPage = () => {
                     <span className="text-sm text-gray-900">{item.id}</span>
                   </td>
 
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
-                    {item.client.name || "—"}
+                  <td className="max-w-sm min-w-3xs whitespace-normal break-words px-6 py-4 text-sm text-gray-600">
+                    {item.client.name}
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
@@ -171,7 +200,17 @@ export const OrderPage = () => {
                   </td>
 
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
-                    {orderStatusOptions.find((status) => status.value === item.status)?.label ?? item.status}
+                    {orderStatusOptions.find(
+                      (status) => status.value === item.status,
+                    )?.label ?? item.status}
+                  </td>
+
+                  <td className="max-w-sm min-w-3xs whitespace-normal break-words px-6 py-4 text-sm text-gray-600">
+                    {item.note
+                      ? item.note.length > 80
+                        ? `${item.note.slice(0, 80)}...`
+                        : item.note
+                      : "—"}
                   </td>
 
                   <td className="w-48 px-6 py-4">

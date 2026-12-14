@@ -27,12 +27,12 @@ export const ProductPage = () => {
 
   const filteredProductList = useMemo(() => {
     const term = search.trim().toLowerCase();
-
+    
     if (!term) return list;
 
     return list.filter((product) =>
-      [product.name, product.defaultPrice].some((value) =>
-        value.toLowerCase().includes(term),
+      [product.name, product.defaultPrice.toString(), product.unitOfMeasure?.name, product.unitOfMeasure?.symbol].some((value) =>
+        value?.toLowerCase().includes(term),
       ),
     );
   }, [list, search]);
@@ -121,10 +121,10 @@ export const ProductPage = () => {
             </p>
           </div>
 
-          <div className="relative w-full sm:max-w-xs">
+          <div className="relative w-full sm:max-w-sm">
             <input
               type="text"
-              placeholder="Pesquisar produtos..."
+              placeholder="Pesquisar por nome, valor ou unidade de medida"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="h-11 w-full rounded-lg border border-gray-300 bg-gray-50 px-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
@@ -154,7 +154,7 @@ export const ProductPage = () => {
             <tbody className="divide-y divide-gray-100">
               {filteredProductList.map((item) => (
                 <tr key={item.id} className="transition hover:bg-gray-50">
-                  <td className="whitespace-nowrap px-6 py-4">
+                  <td className="max-w-2xs min-w-3xs whitespace-normal break-words px-6 py-4">
                     <div className="flex items-center gap-3">
                       <span className="text-sm font-medium text-gray-900">
                         {item.name}
@@ -162,13 +162,13 @@ export const ProductPage = () => {
                     </div>
                   </td>
 
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
+                  <td className="min-w-50 whitespace-nowrap px-6 py-4 text-sm text-gray-600">
                     {item.defaultPrice != null
                       ? formatCurrency(item.defaultPrice)
                       : "—"}
                   </td>
 
-                  <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600">
+                  <td className="min-w-50 whitespace-nowrap px-6 py-4 text-sm text-gray-600">
                     {item.unitOfMeasure?.symbol || "—"}
                   </td>
 

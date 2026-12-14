@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsDateString, IsEnum, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { OrderStatus } from '../../common/enums/order-status.enum.js';
 
 export class CreateOrderDto {
@@ -8,6 +8,9 @@ export class CreateOrderDto {
   @IsOptional()
   @MaxLength(255)
   note?: string;
+
+  @IsDateString()
+  orderDate?: string;
 
   @Type(() => Number)
   @IsInt()

@@ -111,10 +111,10 @@ export const UnitOfMeasurePage = () => {
             </p>
           </div>
 
-          <div className="relative w-full sm:max-w-xs">
+          <div className="relative w-full sm:max-w-sm">
             <input
               type="text"
-              placeholder="Pesquisar unidades de medida..."
+              placeholder="Pesquisar por nome, símbolo ou código"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="h-11 w-full rounded-lg border border-gray-300 bg-gray-50 px-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"

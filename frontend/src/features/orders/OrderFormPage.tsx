@@ -28,6 +28,7 @@ interface OrderItemForm {
 
 interface OrderForm {
   note: string;
+  orderDate: string;
   clientId: number;
   status: OrderStatus;
   items: OrderItemForm[];
@@ -47,6 +48,7 @@ interface OrderItemResponse {
 interface OrderResponse {
   id: number;
   note: string | null;
+  orderDate: string;
   clientId?: number;
   client?: Client;
   status: OrderStatus;
@@ -98,6 +100,16 @@ const getErrorMessage = (error: unknown) => {
     : "Não foi possível concluir a operação.";
 };
 
+const getTodayDate = () => {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
 export const OrderFormPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -107,6 +119,7 @@ export const OrderFormPage = () => {
 
   const [form, setForm] = useState<OrderForm>({
     note: "",
+    orderDate: "",
     clientId: 0,
     status: "pending",
     items: [createEmptyItem()],
@@ -167,6 +180,7 @@ export const OrderFormPage = () => {
   useEffect(() => {
     setForm({
       note: "",
+      orderDate: "",
       clientId: 0,
       status: "pending",
       items: [createEmptyItem()],
@@ -197,6 +211,7 @@ export const OrderFormPage = () => {
 
           setForm({
             note: "",
+            orderDate: getTodayDate(),
             clientId: 0,
             status: "pending",
             items: [createEmptyItem()],
@@ -216,6 +231,7 @@ export const OrderFormPage = () => {
 
         setForm({
           note: order.note ?? "",
+          orderDate: order.orderDate.slice(0, 10) ?? "",
           clientId: order.clientId ?? order.client?.id ?? 0,
           status: order.status ?? "pending",
           items: orderItems.length
@@ -260,7 +276,15 @@ export const OrderFormPage = () => {
 
     try {
       if (!form.clientId) {
-        throw new Error("Selecione um cliente.");
+        throw new Error("Selecione um cliente para o pedido.");
+      }
+
+      if (!form.status) {
+        throw new Error("Selecione um status para o pedido.");
+      }
+
+      if (!form.orderDate) {
+        throw new Error("Informe a data do pedido.");
       }
 
       if (form.items.length === 0) {
@@ -428,8 +452,8 @@ export const OrderFormPage = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 p-8 md:grid-cols-2">
-            <div className="md:col-span-2">
+          <div className="grid grid-cols-3 gap-6 p-8">
+            <div className="md:col-span-3">
               <label
                 htmlFor="note"
                 className="mb-2 block text-sm font-medium text-gray-700"
@@ -499,6 +523,30 @@ export const OrderFormPage = () => {
                   }))
                 }
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="orderDate"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Data do Pedido *
+              </label>
+
+              <div className="mt-2">
+                <input
+                  id="orderDate"
+                  value={form.orderDate}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      orderDate: event.target.value,
+                    }))
+                  }
+                  type="date"
+                  className="h-12 w-full appearance-none rounded-lg border border-gray-300 bg-white px-4 pr-10 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
             </div>
           </div>
         </section>

@@ -24,6 +24,9 @@ export class Order {
   @Column({ type: 'text', nullable: true })
   note!: string | null;
 
+  @Column({ type: 'date', nullable: false })
+  orderDate!: string | null;
+
   @Column({
     type: 'numeric',
     precision: 12,
